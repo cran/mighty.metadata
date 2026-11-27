@@ -348,7 +348,9 @@ is an optional file in the study directory. Load it with
 refer to a codelist by its <code>id</code> in their
 <code>codelist</code> field. The file structure is defined by a <a href="https://json-schema.org">JSON-schema</a> accessible with:</p>
 <div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a><span class="fu">system.file</span>(<span class="st">&quot;schema&quot;</span>, <span class="st">&quot;codelists.json&quot;</span>, <span class="at">package =</span> <span class="st">&quot;mighty.metadata&quot;</span>)</span></code></pre></div>
-<p>Below you can find a detailed description of the structure.</p>
+<p>Below you can find a detailed description of the structure, generated
+from the schema. Rules that span fields are described in the sections
+that follow.</p>
 <div id="mighty-metadata-codelists-specification" class="section level1">
 <h1>Mighty Metadata Codelists Specification</h1>
 <p>Schema for study-level codelist definitions and value-level overrides
@@ -663,8 +665,14 @@ even when they are not used in the SDTM define.xml</td>
 For the other groups these fields are optional, as they come from the
 external codelist.</p>
 <p><code>values</code> cannot be combined with <code>subset</code> or
-<code>restore</code> on the same codelist. <code>code</code> must be
-unique across all groups within a codelist.</p>
+<code>restore</code> on the same codelist. Codelist <code>id</code>s
+must be unique, and <code>code</code> must be unique across all groups
+within a codelist (compared as text, so <code>1</code> and
+<code>&quot;1&quot;</code> are duplicates). Each group must have at least one
+entry, and within a group either all or none of the entries have a
+<code>decode</code>, which is written to <code>TranslatedText</code> in
+define.xml. Entries in <code>subset</code> and <code>restore</code> have
+only a <code>code</code>.</p>
 </div>
 <div id="example" class="section level1">
 <h1>Example</h1>
@@ -700,7 +708,10 @@ unique across all groups within a codelist.</p>
 <p>Codelists do not have to be referenced by a column, e.g. when they
 are added before the columns that use them. Use
 <code>check_codelist_references()</code> to check that every codelist in
-a study is referenced.</p>
+a study is referenced by at least one column (including columns within
+parameters). It does not check the opposite direction: a column
+referring to a codelist that is not defined in
+<code>_codelists.yml</code> is not reported.</p>
 <p><code>code</code> can be a string or a number. Since yaml infers
 types, unquoted values that look like numbers
 (e.g. <code>code: 1</code>) are read as numbers.</p>

@@ -344,34 +344,50 @@ code > span.er { color: #a61717; background-color: #e3d2d2; }
 <p>This vignette walks you through the key workflows for defining and
 working with ADaM specifications: loading and editing a single domain,
 assembling a multi-domain study, propagating metadata across domains,
-applying conditional includes, and producing flat output for downstream
-tooling.</p>
+applying conditional includes and row subsets, managing documents and
+codelists, and producing flat output for downstream tooling.</p>
+<p>mighty.metadata manages <em>specifications</em> (metadata) only; it
+does not read or create ADaM datasets.</p>
+<p>All examples use the specifications bundled with the package in
+<code>system.file(&quot;examples&quot;, package = &quot;mighty.metadata&quot;)</code>, so
+every code chunk can be run as-is.</p>
+<p>To start your own study, copy the bundled examples to a new directory
+and edit the YAML files there:</p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a><span class="fu">dir.create</span>(<span class="st">&quot;specs&quot;</span>)</span>
+<span id="cb1-2"><a href="#cb1-2" tabindex="-1"></a><span class="fu">file.copy</span>(</span>
+<span id="cb1-3"><a href="#cb1-3" tabindex="-1"></a>  <span class="fu">list.files</span>(</span>
+<span id="cb1-4"><a href="#cb1-4" tabindex="-1"></a>    <span class="fu">system.file</span>(<span class="st">&quot;examples&quot;</span>, <span class="at">package =</span> <span class="st">&quot;mighty.metadata&quot;</span>),</span>
+<span id="cb1-5"><a href="#cb1-5" tabindex="-1"></a>    <span class="at">full.names =</span> <span class="cn">TRUE</span></span>
+<span id="cb1-6"><a href="#cb1-6" tabindex="-1"></a>  ),</span>
+<span id="cb1-7"><a href="#cb1-7" tabindex="-1"></a>  <span class="st">&quot;specs&quot;</span></span>
+<span id="cb1-8"><a href="#cb1-8" tabindex="-1"></a>)</span>
+<span id="cb1-9"><a href="#cb1-9" tabindex="-1"></a>study <span class="ot">&lt;-</span> <span class="fu">mighty_study</span>(<span class="st">&quot;specs&quot;</span>)</span></code></pre></div>
 <div id="the-yaml-specification-format" class="section level2">
 <h2>The YAML Specification Format</h2>
 <p>Each ADaM domain is defined in a YAML file. The simplest case is a
 subject-level dataset like ADSL, which only has columns:</p>
-<div class="sourceCode" id="cb1"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a><span class="fu">id</span><span class="kw">:</span><span class="at"> ADSL</span></span>
-<span id="cb1-2"><a href="#cb1-2" tabindex="-1"></a><span class="fu">label</span><span class="kw">:</span><span class="at"> Subject-Level Analysis Dataset</span></span>
-<span id="cb1-3"><a href="#cb1-3" tabindex="-1"></a><span class="fu">class</span><span class="kw">:</span><span class="at"> SUBJECT LEVEL ANALYSIS DATASET</span></span>
-<span id="cb1-4"><a href="#cb1-4" tabindex="-1"></a><span class="fu">structure</span><span class="kw">:</span><span class="at"> One record per subject</span></span>
-<span id="cb1-5"><a href="#cb1-5" tabindex="-1"></a><span class="fu">keys</span><span class="kw">:</span><span class="at"> USUBJID</span></span>
-<span id="cb1-6"><a href="#cb1-6" tabindex="-1"></a></span>
-<span id="cb1-7"><a href="#cb1-7" tabindex="-1"></a><span class="fu">population</span><span class="kw">:</span></span>
-<span id="cb1-8"><a href="#cb1-8" tabindex="-1"></a><span class="at">  </span><span class="fu">base</span><span class="kw">:</span></span>
-<span id="cb1-9"><a href="#cb1-9" tabindex="-1"></a><span class="at">    </span><span class="kw">- </span><span class="fu">domain</span><span class="kw">:</span><span class="at"> DM</span></span>
-<span id="cb1-10"><a href="#cb1-10" tabindex="-1"></a><span class="at">      </span><span class="fu">depends</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="at">USUBJID</span><span class="kw">]</span></span>
-<span id="cb1-11"><a href="#cb1-11" tabindex="-1"></a><span class="at">      </span><span class="fu">filter</span><span class="kw">:</span><span class="at"> USUBJID != &quot;&quot;</span></span>
-<span id="cb1-12"><a href="#cb1-12" tabindex="-1"></a></span>
-<span id="cb1-13"><a href="#cb1-13" tabindex="-1"></a><span class="fu">columns</span><span class="kw">:</span></span>
-<span id="cb1-14"><a href="#cb1-14" tabindex="-1"></a><span class="at">  </span><span class="kw">- </span><span class="fu">id</span><span class="kw">:</span><span class="at"> STUDYID</span></span>
-<span id="cb1-15"><a href="#cb1-15" tabindex="-1"></a><span class="at">    </span><span class="fu">label</span><span class="kw">:</span><span class="at"> Study Identifier</span></span>
-<span id="cb1-16"><a href="#cb1-16" tabindex="-1"></a><span class="at">    </span><span class="fu">method</span><span class="kw">:</span><span class="at"> DM.STUDYID</span></span>
-<span id="cb1-17"><a href="#cb1-17" tabindex="-1"></a><span class="at">    </span><span class="fu">core</span><span class="kw">:</span><span class="at"> Req</span></span>
-<span id="cb1-18"><a href="#cb1-18" tabindex="-1"></a><span class="at">  </span><span class="kw">- </span><span class="fu">id</span><span class="kw">:</span><span class="at"> USUBJID</span></span>
-<span id="cb1-19"><a href="#cb1-19" tabindex="-1"></a><span class="at">    </span><span class="fu">label</span><span class="kw">:</span><span class="at"> Unique Subject Identifier</span></span>
-<span id="cb1-20"><a href="#cb1-20" tabindex="-1"></a><span class="at">    </span><span class="fu">method</span><span class="kw">:</span><span class="at"> DM.USUBJID</span></span>
-<span id="cb1-21"><a href="#cb1-21" tabindex="-1"></a><span class="at">    </span><span class="fu">core</span><span class="kw">:</span><span class="at"> Req</span></span>
-<span id="cb1-22"><a href="#cb1-22" tabindex="-1"></a><span class="at">  </span><span class="co"># ... more columns ...</span></span></code></pre></div>
+<div class="sourceCode" id="cb2"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb2-1"><a href="#cb2-1" tabindex="-1"></a><span class="fu">id</span><span class="kw">:</span><span class="at"> ADSL</span></span>
+<span id="cb2-2"><a href="#cb2-2" tabindex="-1"></a><span class="fu">label</span><span class="kw">:</span><span class="at"> Subject-Level Analysis Dataset</span></span>
+<span id="cb2-3"><a href="#cb2-3" tabindex="-1"></a><span class="fu">class</span><span class="kw">:</span><span class="at"> SUBJECT LEVEL ANALYSIS DATASET</span></span>
+<span id="cb2-4"><a href="#cb2-4" tabindex="-1"></a><span class="fu">structure</span><span class="kw">:</span><span class="at"> One record per subject</span></span>
+<span id="cb2-5"><a href="#cb2-5" tabindex="-1"></a><span class="fu">keys</span><span class="kw">:</span><span class="at"> USUBJID</span></span>
+<span id="cb2-6"><a href="#cb2-6" tabindex="-1"></a></span>
+<span id="cb2-7"><a href="#cb2-7" tabindex="-1"></a><span class="fu">population</span><span class="kw">:</span></span>
+<span id="cb2-8"><a href="#cb2-8" tabindex="-1"></a><span class="at">  </span><span class="fu">base</span><span class="kw">:</span></span>
+<span id="cb2-9"><a href="#cb2-9" tabindex="-1"></a><span class="at">    </span><span class="kw">- </span><span class="fu">domain</span><span class="kw">:</span><span class="at"> DM</span></span>
+<span id="cb2-10"><a href="#cb2-10" tabindex="-1"></a><span class="at">      </span><span class="fu">depends</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="at">USUBJID</span><span class="kw">]</span></span>
+<span id="cb2-11"><a href="#cb2-11" tabindex="-1"></a><span class="at">      </span><span class="fu">filter</span><span class="kw">:</span><span class="at"> USUBJID != &quot;&quot;</span></span>
+<span id="cb2-12"><a href="#cb2-12" tabindex="-1"></a></span>
+<span id="cb2-13"><a href="#cb2-13" tabindex="-1"></a><span class="fu">columns</span><span class="kw">:</span></span>
+<span id="cb2-14"><a href="#cb2-14" tabindex="-1"></a><span class="at">  </span><span class="kw">- </span><span class="fu">id</span><span class="kw">:</span><span class="at"> STUDYID</span></span>
+<span id="cb2-15"><a href="#cb2-15" tabindex="-1"></a><span class="at">    </span><span class="fu">label</span><span class="kw">:</span><span class="at"> Study Identifier</span></span>
+<span id="cb2-16"><a href="#cb2-16" tabindex="-1"></a><span class="at">    </span><span class="fu">method</span><span class="kw">:</span><span class="at"> DM.STUDYID</span></span>
+<span id="cb2-17"><a href="#cb2-17" tabindex="-1"></a><span class="at">    </span><span class="fu">core</span><span class="kw">:</span><span class="at"> Req</span></span>
+<span id="cb2-18"><a href="#cb2-18" tabindex="-1"></a><span class="at">  </span><span class="kw">- </span><span class="fu">id</span><span class="kw">:</span><span class="at"> USUBJID</span></span>
+<span id="cb2-19"><a href="#cb2-19" tabindex="-1"></a><span class="at">    </span><span class="fu">label</span><span class="kw">:</span><span class="at"> Unique Subject Identifier</span></span>
+<span id="cb2-20"><a href="#cb2-20" tabindex="-1"></a><span class="at">    </span><span class="fu">method</span><span class="kw">:</span><span class="at"> DM.USUBJID</span></span>
+<span id="cb2-21"><a href="#cb2-21" tabindex="-1"></a><span class="at">    </span><span class="fu">core</span><span class="kw">:</span><span class="at"> Req</span></span>
+<span id="cb2-22"><a href="#cb2-22" tabindex="-1"></a><span class="at">  </span><span class="co"># ... more columns ...</span></span></code></pre></div>
 <p>Top-level keys define the domain identity (<code>id</code>,
 <code>label</code>, <code>class</code>, <code>structure</code>,
 <code>keys</code>). The <code>population</code> block declares which
@@ -388,20 +404,20 @@ metadata can be inherited from the referenced source via
 <code>populate_sparse()</code>.</p>
 <p>BDS (Basic Data Structure) domains like ADVS add
 <code>parameters</code> and <code>rows</code>:</p>
-<div class="sourceCode" id="cb2"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb2-1"><a href="#cb2-1" tabindex="-1"></a><span class="fu">id</span><span class="kw">:</span><span class="at"> ADVS</span></span>
-<span id="cb2-2"><a href="#cb2-2" tabindex="-1"></a><span class="fu">label</span><span class="kw">:</span><span class="at"> Vital Signs Analysis Dataset</span></span>
-<span id="cb2-3"><a href="#cb2-3" tabindex="-1"></a><span class="fu">keys</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="at">USUBJID</span><span class="kw">,</span><span class="at"> PARAMCD</span><span class="kw">,</span><span class="at"> AVISITN</span><span class="kw">]</span></span>
-<span id="cb2-4"><a href="#cb2-4" tabindex="-1"></a></span>
-<span id="cb2-5"><a href="#cb2-5" tabindex="-1"></a><span class="fu">parameters</span><span class="kw">:</span></span>
-<span id="cb2-6"><a href="#cb2-6" tabindex="-1"></a><span class="at">  </span><span class="kw">- </span><span class="fu">id</span><span class="kw">:</span><span class="at"> BMI</span></span>
-<span id="cb2-7"><a href="#cb2-7" tabindex="-1"></a><span class="at">    </span><span class="fu">label</span><span class="kw">:</span><span class="at"> Body Mass Index (kg/m^2)</span></span>
-<span id="cb2-8"><a href="#cb2-8" tabindex="-1"></a><span class="at">    </span><span class="fu">columns</span><span class="kw">:</span></span>
-<span id="cb2-9"><a href="#cb2-9" tabindex="-1"></a><span class="at">      </span><span class="kw">- </span><span class="fu">id</span><span class="kw">:</span><span class="at"> AVAL</span></span>
-<span id="cb2-10"><a href="#cb2-10" tabindex="-1"></a><span class="at">        </span><span class="fu">method</span><span class="kw">:</span><span class="at"> Derived from height and weight</span></span>
-<span id="cb2-11"><a href="#cb2-11" tabindex="-1"></a></span>
-<span id="cb2-12"><a href="#cb2-12" tabindex="-1"></a><span class="fu">rows</span><span class="kw">:</span></span>
-<span id="cb2-13"><a href="#cb2-13" tabindex="-1"></a><span class="at">  </span><span class="kw">- </span><span class="fu">id</span><span class="kw">:</span><span class="at"> BASELINE</span></span>
-<span id="cb2-14"><a href="#cb2-14" tabindex="-1"></a><span class="at">    </span><span class="fu">method</span><span class="kw">:</span><span class="at"> Add baseline visit as a new row</span></span></code></pre></div>
+<div class="sourceCode" id="cb3"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb3-1"><a href="#cb3-1" tabindex="-1"></a><span class="fu">id</span><span class="kw">:</span><span class="at"> ADVS</span></span>
+<span id="cb3-2"><a href="#cb3-2" tabindex="-1"></a><span class="fu">label</span><span class="kw">:</span><span class="at"> Vital Signs Analysis Dataset</span></span>
+<span id="cb3-3"><a href="#cb3-3" tabindex="-1"></a><span class="fu">keys</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="at">USUBJID</span><span class="kw">,</span><span class="at"> PARAMCD</span><span class="kw">,</span><span class="at"> AVISITN</span><span class="kw">]</span></span>
+<span id="cb3-4"><a href="#cb3-4" tabindex="-1"></a></span>
+<span id="cb3-5"><a href="#cb3-5" tabindex="-1"></a><span class="fu">parameters</span><span class="kw">:</span></span>
+<span id="cb3-6"><a href="#cb3-6" tabindex="-1"></a><span class="at">  </span><span class="kw">- </span><span class="fu">id</span><span class="kw">:</span><span class="at"> BMI</span></span>
+<span id="cb3-7"><a href="#cb3-7" tabindex="-1"></a><span class="at">    </span><span class="fu">label</span><span class="kw">:</span><span class="at"> Body Mass Index (kg/m^2)</span></span>
+<span id="cb3-8"><a href="#cb3-8" tabindex="-1"></a><span class="at">    </span><span class="fu">columns</span><span class="kw">:</span></span>
+<span id="cb3-9"><a href="#cb3-9" tabindex="-1"></a><span class="at">      </span><span class="kw">- </span><span class="fu">id</span><span class="kw">:</span><span class="at"> AVAL</span></span>
+<span id="cb3-10"><a href="#cb3-10" tabindex="-1"></a><span class="at">        </span><span class="fu">method</span><span class="kw">:</span><span class="at"> Derived from height and weight</span></span>
+<span id="cb3-11"><a href="#cb3-11" tabindex="-1"></a></span>
+<span id="cb3-12"><a href="#cb3-12" tabindex="-1"></a><span class="fu">rows</span><span class="kw">:</span></span>
+<span id="cb3-13"><a href="#cb3-13" tabindex="-1"></a><span class="at">  </span><span class="kw">- </span><span class="fu">id</span><span class="kw">:</span><span class="at"> BASELINE</span></span>
+<span id="cb3-14"><a href="#cb3-14" tabindex="-1"></a><span class="at">    </span><span class="fu">method</span><span class="kw">:</span><span class="at"> Add baseline visit as a new row</span></span></code></pre></div>
 <p>See <code>vignette(&quot;adam-schema&quot;)</code> for the full schema
 reference.</p>
 </div>
@@ -470,30 +486,51 @@ remove multiple items at once.</p>
 <p>Load a domain specification from a YAML file with
 <code>mighty_domain()</code>. The file is validated against the ADaM
 JSON schema on load.</p>
-<div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" tabindex="-1"></a>path <span class="ot">&lt;-</span> <span class="fu">system.file</span>(<span class="st">&quot;examples&quot;</span>, <span class="st">&quot;advs.yml&quot;</span>, <span class="at">package =</span> <span class="st">&quot;mighty.metadata&quot;</span>)</span>
-<span id="cb3-2"><a href="#cb3-2" tabindex="-1"></a>advs <span class="ot">&lt;-</span> <span class="fu">mighty_domain</span>(path)</span>
-<span id="cb3-3"><a href="#cb3-3" tabindex="-1"></a>advs</span>
-<span id="cb3-4"><a href="#cb3-4" tabindex="-1"></a><span class="co">#&gt; &lt;mighty.metadata::mighty_domain&gt;</span></span>
-<span id="cb3-5"><a href="#cb3-5" tabindex="-1"></a><span class="co">#&gt; ADVS: Vital Signs Analysis Dataset</span></span>
-<span id="cb3-6"><a href="#cb3-6" tabindex="-1"></a><span class="co">#&gt; Class: BASIC DATA STRUCTURE</span></span>
-<span id="cb3-7"><a href="#cb3-7" tabindex="-1"></a><span class="co">#&gt; Keys: USUBJID, PARAMCD, and AVISITN</span></span></code></pre></div>
+<div class="sourceCode" id="cb4"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a>path <span class="ot">&lt;-</span> <span class="fu">system.file</span>(<span class="st">&quot;examples&quot;</span>, <span class="st">&quot;advs.yml&quot;</span>, <span class="at">package =</span> <span class="st">&quot;mighty.metadata&quot;</span>)</span>
+<span id="cb4-2"><a href="#cb4-2" tabindex="-1"></a>advs <span class="ot">&lt;-</span> <span class="fu">mighty_domain</span>(path)</span>
+<span id="cb4-3"><a href="#cb4-3" tabindex="-1"></a>advs</span>
+<span id="cb4-4"><a href="#cb4-4" tabindex="-1"></a><span class="co">#&gt; &lt;mighty.metadata::mighty_domain&gt;</span></span>
+<span id="cb4-5"><a href="#cb4-5" tabindex="-1"></a><span class="co">#&gt; ADVS: Vital Signs Analysis Dataset</span></span>
+<span id="cb4-6"><a href="#cb4-6" tabindex="-1"></a><span class="co">#&gt; Class: BASIC DATA STRUCTURE</span></span>
+<span id="cb4-7"><a href="#cb4-7" tabindex="-1"></a><span class="co">#&gt; Keys: USUBJID, PARAMCD, and AVISITN</span></span></code></pre></div>
+<p>A domain can also be created from a list in memory with
+<code>.data</code>, e.g. when specifications are generated
+programmatically:</p>
+<div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a><span class="fu">mighty_domain</span>(</span>
+<span id="cb5-2"><a href="#cb5-2" tabindex="-1"></a>  <span class="at">.data =</span> <span class="fu">list</span>(</span>
+<span id="cb5-3"><a href="#cb5-3" tabindex="-1"></a>    <span class="at">id =</span> <span class="st">&quot;ADXX&quot;</span>,</span>
+<span id="cb5-4"><a href="#cb5-4" tabindex="-1"></a>    <span class="at">label =</span> <span class="st">&quot;Example Dataset&quot;</span>,</span>
+<span id="cb5-5"><a href="#cb5-5" tabindex="-1"></a>    <span class="at">class =</span> <span class="st">&quot;ADAM OTHER&quot;</span>,</span>
+<span id="cb5-6"><a href="#cb5-6" tabindex="-1"></a>    <span class="at">structure =</span> <span class="st">&quot;One record per subject&quot;</span>,</span>
+<span id="cb5-7"><a href="#cb5-7" tabindex="-1"></a>    <span class="at">keys =</span> <span class="st">&quot;USUBJID&quot;</span>,</span>
+<span id="cb5-8"><a href="#cb5-8" tabindex="-1"></a>    <span class="at">columns =</span> <span class="fu">list</span>(<span class="fu">list</span>(<span class="at">id =</span> <span class="st">&quot;USUBJID&quot;</span>, <span class="at">label =</span> <span class="st">&quot;Unique Subject Identifier&quot;</span>))</span>
+<span id="cb5-9"><a href="#cb5-9" tabindex="-1"></a>  )</span>
+<span id="cb5-10"><a href="#cb5-10" tabindex="-1"></a>)</span>
+<span id="cb5-11"><a href="#cb5-11" tabindex="-1"></a><span class="co">#&gt; &lt;mighty.metadata::mighty_domain&gt;</span></span>
+<span id="cb5-12"><a href="#cb5-12" tabindex="-1"></a><span class="co">#&gt; ADXX: Example Dataset</span></span>
+<span id="cb5-13"><a href="#cb5-13" tabindex="-1"></a><span class="co">#&gt; Class: ADAM OTHER</span></span>
+<span id="cb5-14"><a href="#cb5-14" tabindex="-1"></a><span class="co">#&gt; Keys: USUBJID</span></span></code></pre></div>
+<p>A <code>mighty_domain</code> is a list, so any field can be read with
+<code>$</code> or <code>[[</code>:</p>
+<div class="sourceCode" id="cb6"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" tabindex="-1"></a>advs<span class="sc">$</span>keys</span>
+<span id="cb6-2"><a href="#cb6-2" tabindex="-1"></a><span class="co">#&gt; [1] &quot;USUBJID&quot; &quot;PARAMCD&quot; &quot;AVISITN&quot;</span></span></code></pre></div>
 <p>Use <code>list_*()</code> functions to see what the specification
 contains:</p>
-<div class="sourceCode" id="cb4"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a><span class="fu">list_columns</span>(advs)</span>
-<span id="cb4-2"><a href="#cb4-2" tabindex="-1"></a><span class="co">#&gt;  [1] &quot;STUDYID&quot;  &quot;USUBJID&quot;  &quot;SAFFL&quot;    &quot;TRTP&quot;     &quot;VISITNUM&quot; &quot;AVISITN&quot; </span></span>
-<span id="cb4-3"><a href="#cb4-3" tabindex="-1"></a><span class="co">#&gt;  [7] &quot;AVISIT&quot;   &quot;PARAMCD&quot;  &quot;PARAM&quot;    &quot;AVAL&quot;     &quot;AVALC&quot;</span></span>
-<span id="cb4-4"><a href="#cb4-4" tabindex="-1"></a><span class="fu">list_parameters</span>(advs)</span>
-<span id="cb4-5"><a href="#cb4-5" tabindex="-1"></a><span class="co">#&gt; [1] &quot;BMI&quot;    &quot;BMIGRP&quot;</span></span>
-<span id="cb4-6"><a href="#cb4-6" tabindex="-1"></a><span class="fu">list_rows</span>(advs)</span>
-<span id="cb4-7"><a href="#cb4-7" tabindex="-1"></a><span class="co">#&gt; [1] &quot;BASELINE&quot;</span></span></code></pre></div>
+<div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" tabindex="-1"></a><span class="fu">list_columns</span>(advs)</span>
+<span id="cb7-2"><a href="#cb7-2" tabindex="-1"></a><span class="co">#&gt;  [1] &quot;STUDYID&quot;  &quot;USUBJID&quot;  &quot;SAFFL&quot;    &quot;TRTP&quot;     &quot;VISITNUM&quot; &quot;AVISITN&quot; </span></span>
+<span id="cb7-3"><a href="#cb7-3" tabindex="-1"></a><span class="co">#&gt;  [7] &quot;AVISIT&quot;   &quot;PARAMCD&quot;  &quot;PARAM&quot;    &quot;AVAL&quot;     &quot;AVALC&quot;</span></span>
+<span id="cb7-4"><a href="#cb7-4" tabindex="-1"></a><span class="fu">list_parameters</span>(advs)</span>
+<span id="cb7-5"><a href="#cb7-5" tabindex="-1"></a><span class="co">#&gt; [1] &quot;BMI&quot;    &quot;BMIGRP&quot;</span></span>
+<span id="cb7-6"><a href="#cb7-6" tabindex="-1"></a><span class="fu">list_rows</span>(advs)</span>
+<span id="cb7-7"><a href="#cb7-7" tabindex="-1"></a><span class="co">#&gt; [1] &quot;BASELINE&quot;</span></span></code></pre></div>
 <p>Drill into a specific column with <code>select_column()</code>:</p>
-<div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a><span class="fu">select_column</span>(advs, <span class="at">id =</span> <span class="st">&quot;AVAL&quot;</span>) <span class="sc">|&gt;</span></span>
-<span id="cb5-2"><a href="#cb5-2" tabindex="-1"></a>  <span class="fu">str</span>()</span>
-<span id="cb5-3"><a href="#cb5-3" tabindex="-1"></a><span class="co">#&gt; List of 4</span></span>
-<span id="cb5-4"><a href="#cb5-4" tabindex="-1"></a><span class="co">#&gt;  $ id    : chr &quot;AVAL&quot;</span></span>
-<span id="cb5-5"><a href="#cb5-5" tabindex="-1"></a><span class="co">#&gt;  $ label : chr &quot;Analysis Value&quot;</span></span>
-<span id="cb5-6"><a href="#cb5-6" tabindex="-1"></a><span class="co">#&gt;  $ method: chr &quot;VS.VSSTRESN&quot;</span></span>
-<span id="cb5-7"><a href="#cb5-7" tabindex="-1"></a><span class="co">#&gt;  $ core  : chr &quot;Req&quot;</span></span></code></pre></div>
+<div class="sourceCode" id="cb8"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" tabindex="-1"></a><span class="fu">select_column</span>(advs, <span class="at">id =</span> <span class="st">&quot;AVAL&quot;</span>) <span class="sc">|&gt;</span></span>
+<span id="cb8-2"><a href="#cb8-2" tabindex="-1"></a>  <span class="fu">str</span>()</span>
+<span id="cb8-3"><a href="#cb8-3" tabindex="-1"></a><span class="co">#&gt; List of 4</span></span>
+<span id="cb8-4"><a href="#cb8-4" tabindex="-1"></a><span class="co">#&gt;  $ id    : chr &quot;AVAL&quot;</span></span>
+<span id="cb8-5"><a href="#cb8-5" tabindex="-1"></a><span class="co">#&gt;  $ label : chr &quot;Analysis Value&quot;</span></span>
+<span id="cb8-6"><a href="#cb8-6" tabindex="-1"></a><span class="co">#&gt;  $ method: chr &quot;VS.VSSTRESN&quot;</span></span>
+<span id="cb8-7"><a href="#cb8-7" tabindex="-1"></a><span class="co">#&gt;  $ core  : chr &quot;Req&quot;</span></span></code></pre></div>
 </div>
 <div id="modifying-columns" class="section level3">
 <h3>Modifying Columns</h3>
@@ -501,30 +538,43 @@ contains:</p>
 schema. All column functions return the modified domain, so they compose
 naturally into a pipe chain. Here we add an actual treatment column
 sourced from ADSL, update a label, and drop an unused column:</p>
-<div class="sourceCode" id="cb6"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" tabindex="-1"></a>advs <span class="ot">&lt;-</span> <span class="fu">mighty_domain</span>(path) <span class="sc">|&gt;</span></span>
-<span id="cb6-2"><a href="#cb6-2" tabindex="-1"></a>  <span class="fu">add_column</span>(</span>
-<span id="cb6-3"><a href="#cb6-3" tabindex="-1"></a>    <span class="at">id =</span> <span class="st">&quot;TRTA&quot;</span>,</span>
-<span id="cb6-4"><a href="#cb6-4" tabindex="-1"></a>    <span class="at">label =</span> <span class="st">&quot;Actual Treatment&quot;</span>,</span>
-<span id="cb6-5"><a href="#cb6-5" tabindex="-1"></a>    <span class="at">method =</span> <span class="st">&quot;ADSL.TRT01A&quot;</span>,</span>
-<span id="cb6-6"><a href="#cb6-6" tabindex="-1"></a>    <span class="at">.pos =</span> <span class="dv">5</span></span>
-<span id="cb6-7"><a href="#cb6-7" tabindex="-1"></a>  ) <span class="sc">|&gt;</span></span>
-<span id="cb6-8"><a href="#cb6-8" tabindex="-1"></a>  <span class="fu">update_column</span>(<span class="at">id =</span> <span class="st">&quot;AVAL&quot;</span>, <span class="at">label =</span> <span class="st">&quot;Analysis Value (Numeric)&quot;</span>) <span class="sc">|&gt;</span></span>
-<span id="cb6-9"><a href="#cb6-9" tabindex="-1"></a>  <span class="fu">remove_columns</span>(<span class="at">id =</span> <span class="st">&quot;AVALC&quot;</span>)</span>
-<span id="cb6-10"><a href="#cb6-10" tabindex="-1"></a></span>
-<span id="cb6-11"><a href="#cb6-11" tabindex="-1"></a><span class="fu">list_columns</span>(advs)</span>
-<span id="cb6-12"><a href="#cb6-12" tabindex="-1"></a><span class="co">#&gt;  [1] &quot;STUDYID&quot;  &quot;USUBJID&quot;  &quot;SAFFL&quot;    &quot;TRTP&quot;     &quot;TRTA&quot;     &quot;VISITNUM&quot;</span></span>
-<span id="cb6-13"><a href="#cb6-13" tabindex="-1"></a><span class="co">#&gt;  [7] &quot;AVISITN&quot;  &quot;AVISIT&quot;   &quot;PARAMCD&quot;  &quot;PARAM&quot;    &quot;AVAL&quot;</span></span></code></pre></div>
+<div class="sourceCode" id="cb9"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" tabindex="-1"></a>advs <span class="ot">&lt;-</span> <span class="fu">mighty_domain</span>(path) <span class="sc">|&gt;</span></span>
+<span id="cb9-2"><a href="#cb9-2" tabindex="-1"></a>  <span class="fu">add_column</span>(</span>
+<span id="cb9-3"><a href="#cb9-3" tabindex="-1"></a>    <span class="at">id =</span> <span class="st">&quot;TRTA&quot;</span>,</span>
+<span id="cb9-4"><a href="#cb9-4" tabindex="-1"></a>    <span class="at">label =</span> <span class="st">&quot;Actual Treatment&quot;</span>,</span>
+<span id="cb9-5"><a href="#cb9-5" tabindex="-1"></a>    <span class="at">method =</span> <span class="st">&quot;ADSL.TRT01A&quot;</span>,</span>
+<span id="cb9-6"><a href="#cb9-6" tabindex="-1"></a>    <span class="at">.pos =</span> <span class="dv">5</span></span>
+<span id="cb9-7"><a href="#cb9-7" tabindex="-1"></a>  ) <span class="sc">|&gt;</span></span>
+<span id="cb9-8"><a href="#cb9-8" tabindex="-1"></a>  <span class="fu">update_column</span>(<span class="at">id =</span> <span class="st">&quot;AVAL&quot;</span>, <span class="at">label =</span> <span class="st">&quot;Analysis Value (Numeric)&quot;</span>) <span class="sc">|&gt;</span></span>
+<span id="cb9-9"><a href="#cb9-9" tabindex="-1"></a>  <span class="fu">move_column</span>(<span class="at">id =</span> <span class="st">&quot;PARAM&quot;</span>, <span class="at">.pos =</span> <span class="dv">3</span>) <span class="sc">|&gt;</span></span>
+<span id="cb9-10"><a href="#cb9-10" tabindex="-1"></a>  <span class="fu">remove_columns</span>(<span class="at">id =</span> <span class="st">&quot;AVALC&quot;</span>)</span>
+<span id="cb9-11"><a href="#cb9-11" tabindex="-1"></a></span>
+<span id="cb9-12"><a href="#cb9-12" tabindex="-1"></a><span class="fu">list_columns</span>(advs)</span>
+<span id="cb9-13"><a href="#cb9-13" tabindex="-1"></a><span class="co">#&gt;  [1] &quot;STUDYID&quot;  &quot;USUBJID&quot;  &quot;PARAM&quot;    &quot;SAFFL&quot;    &quot;TRTP&quot;     &quot;TRTA&quot;    </span></span>
+<span id="cb9-14"><a href="#cb9-14" tabindex="-1"></a><span class="co">#&gt;  [7] &quot;VISITNUM&quot; &quot;AVISITN&quot;  &quot;AVISIT&quot;   &quot;PARAMCD&quot;  &quot;AVAL&quot;</span></span></code></pre></div>
+<p>Any column field (see <code>vignette(&quot;adam-schema&quot;)</code>) can be
+passed to <code>add_column()</code> and <code>update_column()</code> as
+a named argument. <code>.pos</code> sets the position; by default new
+items are appended at the end. <code>update_column()</code> only changes
+the given fields and keeps the column’s position.</p>
 <div id="schema-validation" class="section level4">
 <h4>Schema Validation</h4>
 <p>Validation runs on every modification and on initial load. You can
 also call <code>validate()</code> explicitly at any time:</p>
-<div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" tabindex="-1"></a><span class="fu">validate</span>(advs)</span></code></pre></div>
+<div class="sourceCode" id="cb10"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" tabindex="-1"></a><span class="fu">validate</span>(advs)</span></code></pre></div>
 <p>If a modification violates the schema, you get an immediate error.
 For example, adding a column with a duplicate ID fails:</p>
-<div class="sourceCode" id="cb8"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" tabindex="-1"></a>advs <span class="sc">|&gt;</span> <span class="fu">add_column</span>(<span class="at">id =</span> <span class="st">&quot;AVAL&quot;</span>, <span class="at">label =</span> <span class="st">&quot;Duplicate&quot;</span>)</span>
-<span id="cb8-2"><a href="#cb8-2" tabindex="-1"></a><span class="co">#&gt; Error in `check_unique_ids()`:</span></span>
-<span id="cb8-3"><a href="#cb8-3" tabindex="-1"></a><span class="co">#&gt; ! Duplicate `id` entries found:</span></span>
-<span id="cb8-4"><a href="#cb8-4" tabindex="-1"></a><span class="co">#&gt; ✖ columns.id: AVAL</span></span></code></pre></div>
+<div class="sourceCode" id="cb11"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" tabindex="-1"></a>advs <span class="sc">|&gt;</span> <span class="fu">add_column</span>(<span class="at">id =</span> <span class="st">&quot;AVAL&quot;</span>, <span class="at">label =</span> <span class="st">&quot;Duplicate&quot;</span>)</span>
+<span id="cb11-2"><a href="#cb11-2" tabindex="-1"></a><span class="co">#&gt; Error in `check_unique_ids()`:</span></span>
+<span id="cb11-3"><a href="#cb11-3" tabindex="-1"></a><span class="co">#&gt; ! Duplicate `id` entries found:</span></span>
+<span id="cb11-4"><a href="#cb11-4" tabindex="-1"></a><span class="co">#&gt; ✖ columns.id: AVAL</span></span></code></pre></div>
+<p>Values outside the controlled terminology are rejected as well:</p>
+<div class="sourceCode" id="cb12"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" tabindex="-1"></a>advs <span class="sc">|&gt;</span> <span class="fu">update_column</span>(<span class="at">id =</span> <span class="st">&quot;AVAL&quot;</span>, <span class="at">origin =</span> <span class="st">&quot;Calculated&quot;</span>)</span>
+<span id="cb12-2"><a href="#cb12-2" tabindex="-1"></a><span class="co">#&gt; Error in `validate()`:</span></span>
+<span id="cb12-3"><a href="#cb12-3" tabindex="-1"></a><span class="co">#&gt; ! /columns/11/origin must be equal to one of the allowed values</span></span>
+<span id="cb12-4"><a href="#cb12-4" tabindex="-1"></a><span class="co">#&gt; ✖ allowedValues: list(&quot;Assigned&quot;, &quot;Collected&quot;, &quot;Derived&quot;, &quot;Not Available&quot;,</span></span>
+<span id="cb12-5"><a href="#cb12-5" tabindex="-1"></a><span class="co">#&gt;   &quot;Other&quot;, &quot;Predecessor&quot;, &quot;Protocol&quot;)</span></span>
+<span id="cb12-6"><a href="#cb12-6" tabindex="-1"></a><span class="co">#&gt; ℹ current value: &quot;Calculated&quot;</span></span></code></pre></div>
 </div>
 </div>
 <div id="modifying-parameters" class="section level3">
@@ -533,50 +583,64 @@ For example, adding a column with a duplicate ID fails:</p>
 <code>columns</code> argument in <code>add_parameter()</code>, which
 accepts a nested list of column overrides specific to that
 parameter:</p>
-<div class="sourceCode" id="cb9"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" tabindex="-1"></a><span class="fu">select_parameter</span>(advs, <span class="at">id =</span> <span class="st">&quot;BMI&quot;</span>) <span class="sc">|&gt;</span></span>
-<span id="cb9-2"><a href="#cb9-2" tabindex="-1"></a>  <span class="fu">str</span>()</span>
-<span id="cb9-3"><a href="#cb9-3" tabindex="-1"></a><span class="co">#&gt; List of 3</span></span>
-<span id="cb9-4"><a href="#cb9-4" tabindex="-1"></a><span class="co">#&gt;  $ id     : chr &quot;BMI&quot;</span></span>
-<span id="cb9-5"><a href="#cb9-5" tabindex="-1"></a><span class="co">#&gt;  $ label  : chr &quot;Body Mass Index (kg/m^2)&quot;</span></span>
-<span id="cb9-6"><a href="#cb9-6" tabindex="-1"></a><span class="co">#&gt;  $ columns:List of 1</span></span>
-<span id="cb9-7"><a href="#cb9-7" tabindex="-1"></a><span class="co">#&gt;   ..$ :List of 2</span></span>
-<span id="cb9-8"><a href="#cb9-8" tabindex="-1"></a><span class="co">#&gt;   .. ..$ id    : chr &quot;AVAL&quot;</span></span>
-<span id="cb9-9"><a href="#cb9-9" tabindex="-1"></a><span class="co">#&gt;   .. ..$ method: chr &quot;Derived from height and weight&quot;</span></span></code></pre></div>
-<div class="sourceCode" id="cb10"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" tabindex="-1"></a>advs <span class="ot">&lt;-</span> advs <span class="sc">|&gt;</span></span>
-<span id="cb10-2"><a href="#cb10-2" tabindex="-1"></a>  <span class="fu">add_parameter</span>(</span>
-<span id="cb10-3"><a href="#cb10-3" tabindex="-1"></a>    <span class="at">id =</span> <span class="st">&quot;WSTCIR&quot;</span>,</span>
-<span id="cb10-4"><a href="#cb10-4" tabindex="-1"></a>    <span class="at">label =</span> <span class="st">&quot;Waist Circumference (cm)&quot;</span>,</span>
-<span id="cb10-5"><a href="#cb10-5" tabindex="-1"></a>    <span class="at">columns =</span> <span class="fu">list</span>(</span>
-<span id="cb10-6"><a href="#cb10-6" tabindex="-1"></a>      <span class="fu">list</span>(<span class="at">id =</span> <span class="st">&quot;AVAL&quot;</span>, <span class="at">method =</span> <span class="st">&quot;VS.VSSTRESN&quot;</span>)</span>
-<span id="cb10-7"><a href="#cb10-7" tabindex="-1"></a>    )</span>
-<span id="cb10-8"><a href="#cb10-8" tabindex="-1"></a>  )</span>
-<span id="cb10-9"><a href="#cb10-9" tabindex="-1"></a></span>
-<span id="cb10-10"><a href="#cb10-10" tabindex="-1"></a><span class="fu">list_parameters</span>(advs)</span>
-<span id="cb10-11"><a href="#cb10-11" tabindex="-1"></a><span class="co">#&gt; [1] &quot;BMI&quot;    &quot;BMIGRP&quot; &quot;WSTCIR&quot;</span></span></code></pre></div>
+<div class="sourceCode" id="cb13"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" tabindex="-1"></a><span class="fu">select_parameter</span>(advs, <span class="at">id =</span> <span class="st">&quot;BMI&quot;</span>) <span class="sc">|&gt;</span></span>
+<span id="cb13-2"><a href="#cb13-2" tabindex="-1"></a>  <span class="fu">str</span>()</span>
+<span id="cb13-3"><a href="#cb13-3" tabindex="-1"></a><span class="co">#&gt; List of 3</span></span>
+<span id="cb13-4"><a href="#cb13-4" tabindex="-1"></a><span class="co">#&gt;  $ id     : chr &quot;BMI&quot;</span></span>
+<span id="cb13-5"><a href="#cb13-5" tabindex="-1"></a><span class="co">#&gt;  $ label  : chr &quot;Body Mass Index (kg/m^2)&quot;</span></span>
+<span id="cb13-6"><a href="#cb13-6" tabindex="-1"></a><span class="co">#&gt;  $ columns:List of 1</span></span>
+<span id="cb13-7"><a href="#cb13-7" tabindex="-1"></a><span class="co">#&gt;   ..$ :List of 2</span></span>
+<span id="cb13-8"><a href="#cb13-8" tabindex="-1"></a><span class="co">#&gt;   .. ..$ id    : chr &quot;AVAL&quot;</span></span>
+<span id="cb13-9"><a href="#cb13-9" tabindex="-1"></a><span class="co">#&gt;   .. ..$ method: chr &quot;Derived from height and weight&quot;</span></span></code></pre></div>
+<div class="sourceCode" id="cb14"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" tabindex="-1"></a>advs <span class="ot">&lt;-</span> advs <span class="sc">|&gt;</span></span>
+<span id="cb14-2"><a href="#cb14-2" tabindex="-1"></a>  <span class="fu">add_parameter</span>(</span>
+<span id="cb14-3"><a href="#cb14-3" tabindex="-1"></a>    <span class="at">id =</span> <span class="st">&quot;WSTCIR&quot;</span>,</span>
+<span id="cb14-4"><a href="#cb14-4" tabindex="-1"></a>    <span class="at">label =</span> <span class="st">&quot;Waist Circumference (cm)&quot;</span>,</span>
+<span id="cb14-5"><a href="#cb14-5" tabindex="-1"></a>    <span class="at">columns =</span> <span class="fu">list</span>(</span>
+<span id="cb14-6"><a href="#cb14-6" tabindex="-1"></a>      <span class="fu">list</span>(<span class="at">id =</span> <span class="st">&quot;AVAL&quot;</span>, <span class="at">method =</span> <span class="st">&quot;VS.VSSTRESN&quot;</span>)</span>
+<span id="cb14-7"><a href="#cb14-7" tabindex="-1"></a>    )</span>
+<span id="cb14-8"><a href="#cb14-8" tabindex="-1"></a>  )</span>
+<span id="cb14-9"><a href="#cb14-9" tabindex="-1"></a></span>
+<span id="cb14-10"><a href="#cb14-10" tabindex="-1"></a><span class="fu">list_parameters</span>(advs)</span>
+<span id="cb14-11"><a href="#cb14-11" tabindex="-1"></a><span class="co">#&gt; [1] &quot;BMI&quot;    &quot;BMIGRP&quot; &quot;WSTCIR&quot;</span></span></code></pre></div>
 <p>Update and remove work as expected:</p>
-<div class="sourceCode" id="cb11"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" tabindex="-1"></a>advs <span class="ot">&lt;-</span> advs <span class="sc">|&gt;</span></span>
-<span id="cb11-2"><a href="#cb11-2" tabindex="-1"></a>  <span class="fu">update_parameter</span>(<span class="at">id =</span> <span class="st">&quot;WSTCIR&quot;</span>, <span class="at">label =</span> <span class="st">&quot;Waist Circumference&quot;</span>) <span class="sc">|&gt;</span></span>
-<span id="cb11-3"><a href="#cb11-3" tabindex="-1"></a>  <span class="fu">remove_parameters</span>(<span class="at">id =</span> <span class="st">&quot;BMIGRP&quot;</span>)</span>
-<span id="cb11-4"><a href="#cb11-4" tabindex="-1"></a></span>
-<span id="cb11-5"><a href="#cb11-5" tabindex="-1"></a><span class="fu">list_parameters</span>(advs)</span>
-<span id="cb11-6"><a href="#cb11-6" tabindex="-1"></a><span class="co">#&gt; [1] &quot;BMI&quot;    &quot;WSTCIR&quot;</span></span></code></pre></div>
+<div class="sourceCode" id="cb15"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" tabindex="-1"></a>advs <span class="ot">&lt;-</span> advs <span class="sc">|&gt;</span></span>
+<span id="cb15-2"><a href="#cb15-2" tabindex="-1"></a>  <span class="fu">update_parameter</span>(<span class="at">id =</span> <span class="st">&quot;WSTCIR&quot;</span>, <span class="at">label =</span> <span class="st">&quot;Waist Circumference&quot;</span>) <span class="sc">|&gt;</span></span>
+<span id="cb15-3"><a href="#cb15-3" tabindex="-1"></a>  <span class="fu">remove_parameters</span>(<span class="at">id =</span> <span class="st">&quot;BMIGRP&quot;</span>)</span>
+<span id="cb15-4"><a href="#cb15-4" tabindex="-1"></a></span>
+<span id="cb15-5"><a href="#cb15-5" tabindex="-1"></a><span class="fu">list_parameters</span>(advs)</span>
+<span id="cb15-6"><a href="#cb15-6" tabindex="-1"></a><span class="co">#&gt; [1] &quot;BMI&quot;    &quot;WSTCIR&quot;</span></span></code></pre></div>
 </div>
 <div id="rows" class="section level3">
 <h3>Rows</h3>
 <p>Rows follow the same pattern. Inspect a row with
 <code>select_row()</code>:</p>
-<div class="sourceCode" id="cb12"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" tabindex="-1"></a><span class="fu">select_row</span>(advs, <span class="at">id =</span> <span class="st">&quot;BASELINE&quot;</span>) <span class="sc">|&gt;</span></span>
-<span id="cb12-2"><a href="#cb12-2" tabindex="-1"></a>  <span class="fu">str</span>()</span>
-<span id="cb12-3"><a href="#cb12-3" tabindex="-1"></a><span class="co">#&gt; List of 2</span></span>
-<span id="cb12-4"><a href="#cb12-4" tabindex="-1"></a><span class="co">#&gt;  $ id    : chr &quot;BASELINE&quot;</span></span>
-<span id="cb12-5"><a href="#cb12-5" tabindex="-1"></a><span class="co">#&gt;  $ method: chr &quot;Add baseline visit as a new row&quot;</span></span></code></pre></div>
+<div class="sourceCode" id="cb16"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" tabindex="-1"></a><span class="fu">select_row</span>(advs, <span class="at">id =</span> <span class="st">&quot;BASELINE&quot;</span>) <span class="sc">|&gt;</span></span>
+<span id="cb16-2"><a href="#cb16-2" tabindex="-1"></a>  <span class="fu">str</span>()</span>
+<span id="cb16-3"><a href="#cb16-3" tabindex="-1"></a><span class="co">#&gt; List of 2</span></span>
+<span id="cb16-4"><a href="#cb16-4" tabindex="-1"></a><span class="co">#&gt;  $ id    : chr &quot;BASELINE&quot;</span></span>
+<span id="cb16-5"><a href="#cb16-5" tabindex="-1"></a><span class="co">#&gt;  $ method: chr &quot;Add baseline visit as a new row&quot;</span></span></code></pre></div>
+<p>Add a row action that uses a mighty component, update it and change
+its position:</p>
+<div class="sourceCode" id="cb17"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" tabindex="-1"></a>advs <span class="ot">&lt;-</span> advs <span class="sc">|&gt;</span></span>
+<span id="cb17-2"><a href="#cb17-2" tabindex="-1"></a>  <span class="fu">add_row</span>(</span>
+<span id="cb17-3"><a href="#cb17-3" tabindex="-1"></a>    <span class="at">id =</span> <span class="st">&quot;LOCF&quot;</span>,</span>
+<span id="cb17-4"><a href="#cb17-4" tabindex="-1"></a>    <span class="at">method =</span> <span class="st">&quot;Last observation carried forward&quot;</span>,</span>
+<span id="cb17-5"><a href="#cb17-5" tabindex="-1"></a>    <span class="at">component =</span> <span class="fu">list</span>(<span class="at">id =</span> <span class="st">&quot;locf&quot;</span>, <span class="at">with =</span> <span class="fu">list</span>(<span class="at">domain =</span> <span class="st">&quot;ADVS&quot;</span>)),</span>
+<span id="cb17-6"><a href="#cb17-6" tabindex="-1"></a>    <span class="at">depends =</span> <span class="st">&quot;rows.BASELINE&quot;</span></span>
+<span id="cb17-7"><a href="#cb17-7" tabindex="-1"></a>  ) <span class="sc">|&gt;</span></span>
+<span id="cb17-8"><a href="#cb17-8" tabindex="-1"></a>  <span class="fu">update_row</span>(<span class="at">id =</span> <span class="st">&quot;LOCF&quot;</span>, <span class="at">method =</span> <span class="st">&quot;LOCF imputation for missing visits&quot;</span>) <span class="sc">|&gt;</span></span>
+<span id="cb17-9"><a href="#cb17-9" tabindex="-1"></a>  <span class="fu">move_row</span>(<span class="at">id =</span> <span class="st">&quot;LOCF&quot;</span>, <span class="at">.pos =</span> <span class="dv">1</span>)</span>
+<span id="cb17-10"><a href="#cb17-10" tabindex="-1"></a></span>
+<span id="cb17-11"><a href="#cb17-11" tabindex="-1"></a><span class="fu">list_rows</span>(advs)</span>
+<span id="cb17-12"><a href="#cb17-12" tabindex="-1"></a><span class="co">#&gt; [1] &quot;LOCF&quot;     &quot;BASELINE&quot;</span></span></code></pre></div>
 </div>
 <div id="saving-changes" class="section level3">
 <h3>Saving Changes</h3>
 <p>Write the modified domain back to YAML with
 <code>write_config()</code>:</p>
-<div class="sourceCode" id="cb13"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" tabindex="-1"></a>out <span class="ot">&lt;-</span> <span class="fu">tempfile</span>(<span class="at">fileext =</span> <span class="st">&quot;.yml&quot;</span>)</span>
-<span id="cb13-2"><a href="#cb13-2" tabindex="-1"></a><span class="fu">write_config</span>(advs, <span class="at">path =</span> out)</span></code></pre></div>
+<div class="sourceCode" id="cb18"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb18-1"><a href="#cb18-1" tabindex="-1"></a>out <span class="ot">&lt;-</span> <span class="fu">tempfile</span>(<span class="at">fileext =</span> <span class="st">&quot;.yml&quot;</span>)</span>
+<span id="cb18-2"><a href="#cb18-2" tabindex="-1"></a><span class="fu">write_config</span>(advs, <span class="at">path =</span> out)</span></code></pre></div>
 <p>The written file can be loaded back with
 <code>mighty_domain()</code>.</p>
 </div>
@@ -586,88 +650,89 @@ parameter:</p>
 <div id="loading-a-study" class="section level3">
 <h3>Loading a Study</h3>
 <p>Load all domain specifications from a directory with
-<code>mighty_study()</code>. The directory can contain
-<code>_study.yml</code> (study-level properties) and
-<code>_mighty.yml</code> (mighty framework configuration).</p>
-<div class="sourceCode" id="cb14"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" tabindex="-1"></a>study_path <span class="ot">&lt;-</span> <span class="fu">system.file</span>(<span class="st">&quot;examples&quot;</span>, <span class="at">package =</span> <span class="st">&quot;mighty.metadata&quot;</span>)</span>
-<span id="cb14-2"><a href="#cb14-2" tabindex="-1"></a>study <span class="ot">&lt;-</span> <span class="fu">mighty_study</span>(study_path)</span>
-<span id="cb14-3"><a href="#cb14-3" tabindex="-1"></a><span class="co">#&gt; → No `_documents.yml` file found</span></span>
-<span id="cb14-4"><a href="#cb14-4" tabindex="-1"></a><span class="co">#&gt; → No `_codelists.yml` file found</span></span>
-<span id="cb14-5"><a href="#cb14-5" tabindex="-1"></a>study</span>
-<span id="cb14-6"><a href="#cb14-6" tabindex="-1"></a><span class="co">#&gt; &lt;mighty.metadata::mighty_study/list/S7_object&gt;</span></span>
-<span id="cb14-7"><a href="#cb14-7" tabindex="-1"></a><span class="co">#&gt; @ mighty: &lt;mighty.metadata::mighty_config&gt;</span></span>
-<span id="cb14-8"><a href="#cb14-8" tabindex="-1"></a><span class="co">#&gt; @ study: &lt;mighty.metadata::study_config&gt;</span></span>
-<span id="cb14-9"><a href="#cb14-9" tabindex="-1"></a><span class="co">#&gt; $ ADAE: &lt;mighty.metadata::mighty_domain&gt;</span></span>
-<span id="cb14-10"><a href="#cb14-10" tabindex="-1"></a><span class="co">#&gt; $ ADSL: &lt;mighty.metadata::mighty_domain&gt;</span></span>
-<span id="cb14-11"><a href="#cb14-11" tabindex="-1"></a><span class="co">#&gt; $ ADVS: &lt;mighty.metadata::mighty_domain&gt;</span></span></code></pre></div>
-<p>Access individual domains with <code>$</code>. Study-level properties
-from <code>_study.yml</code> are stored in <code>@study</code> as a
-<code>study_config()</code> object and mighty framework configuration
-from <code>_mighty.yml</code> is stored in <code>@mighty</code> as a
-<code>mighty_config()</code> object. Both are <code>NULL</code> when the
-corresponding file is absent. The <code>@</code> operator accesses
-properties of S7 objects:</p>
-<div class="sourceCode" id="cb15"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" tabindex="-1"></a><span class="fu">names</span>(study)</span>
-<span id="cb15-2"><a href="#cb15-2" tabindex="-1"></a><span class="co">#&gt; [1] &quot;ADAE&quot; &quot;ADSL&quot; &quot;ADVS&quot;</span></span>
-<span id="cb15-3"><a href="#cb15-3" tabindex="-1"></a><span class="fu">str</span>(study<span class="sc">@</span>study)</span>
-<span id="cb15-4"><a href="#cb15-4" tabindex="-1"></a><span class="co">#&gt; &lt;mighty.metadata::study_config&gt; List of 3</span></span>
-<span id="cb15-5"><a href="#cb15-5" tabindex="-1"></a><span class="co">#&gt;  $ study_id   : chr &quot;example_study&quot;</span></span>
-<span id="cb15-6"><a href="#cb15-6" tabindex="-1"></a><span class="co">#&gt;  $ standards  :List of 1</span></span>
-<span id="cb15-7"><a href="#cb15-7" tabindex="-1"></a><span class="co">#&gt;   ..$ :List of 2</span></span>
-<span id="cb15-8"><a href="#cb15-8" tabindex="-1"></a><span class="co">#&gt;   .. ..$ id     : chr &quot;ADaM-IG&quot;</span></span>
-<span id="cb15-9"><a href="#cb15-9" tabindex="-1"></a><span class="co">#&gt;   .. ..$ version: chr &quot;1.1&quot;</span></span>
-<span id="cb15-10"><a href="#cb15-10" tabindex="-1"></a><span class="co">#&gt;  $ terminology:List of 4</span></span>
-<span id="cb15-11"><a href="#cb15-11" tabindex="-1"></a><span class="co">#&gt;   ..$ :List of 2</span></span>
-<span id="cb15-12"><a href="#cb15-12" tabindex="-1"></a><span class="co">#&gt;   .. ..$ id     : chr &quot;ADAM&quot;</span></span>
-<span id="cb15-13"><a href="#cb15-13" tabindex="-1"></a><span class="co">#&gt;   .. ..$ version: chr &quot;2025-08-06&quot;</span></span>
-<span id="cb15-14"><a href="#cb15-14" tabindex="-1"></a><span class="co">#&gt;   ..$ :List of 2</span></span>
-<span id="cb15-15"><a href="#cb15-15" tabindex="-1"></a><span class="co">#&gt;   .. ..$ id     : chr &quot;SDTM&quot;</span></span>
-<span id="cb15-16"><a href="#cb15-16" tabindex="-1"></a><span class="co">#&gt;   .. ..$ version: chr &quot;2025-08-06&quot;</span></span>
-<span id="cb15-17"><a href="#cb15-17" tabindex="-1"></a><span class="co">#&gt;   ..$ :List of 2</span></span>
-<span id="cb15-18"><a href="#cb15-18" tabindex="-1"></a><span class="co">#&gt;   .. ..$ id     : chr &quot;MedDRA&quot;</span></span>
-<span id="cb15-19"><a href="#cb15-19" tabindex="-1"></a><span class="co">#&gt;   .. ..$ version: chr &quot;22.1&quot;</span></span>
-<span id="cb15-20"><a href="#cb15-20" tabindex="-1"></a><span class="co">#&gt;   ..$ :List of 2</span></span>
-<span id="cb15-21"><a href="#cb15-21" tabindex="-1"></a><span class="co">#&gt;   .. ..$ id     : chr &quot;WHODrug&quot;</span></span>
-<span id="cb15-22"><a href="#cb15-22" tabindex="-1"></a><span class="co">#&gt;   .. ..$ version: chr &quot;2023 JAN&quot;</span></span>
-<span id="cb15-23"><a href="#cb15-23" tabindex="-1"></a><span class="co">#&gt;  @ schema   : chr &quot;/private/var/folders/fx/71by3f551qzb5wkxt82cv15m0000gp/T/RtmpgghkU5/Rinstcb413dfeba70/mighty.metadata/schema/study.json&quot;</span></span>
-<span id="cb15-24"><a href="#cb15-24" tabindex="-1"></a><span class="co">#&gt;  @ validator: &lt;S7schema::validator&gt;</span></span>
-<span id="cb15-25"><a href="#cb15-25" tabindex="-1"></a><span class="co">#&gt;  .. @ context:List of 6</span></span>
-<span id="cb15-26"><a href="#cb15-26" tabindex="-1"></a><span class="co">#&gt;  .. .. $ context :&lt;externalptr&gt; </span></span>
-<span id="cb15-27"><a href="#cb15-27" tabindex="-1"></a><span class="co">#&gt;  .. .. $ validate:function (code_string)  </span></span>
-<span id="cb15-28"><a href="#cb15-28" tabindex="-1"></a><span class="co">#&gt;  .. .. $ source  :function (file = NULL, code = NULL)  </span></span>
-<span id="cb15-29"><a href="#cb15-29" tabindex="-1"></a><span class="co">#&gt;  .. .. $ call    :function (function_name, ...)  </span></span>
-<span id="cb15-30"><a href="#cb15-30" tabindex="-1"></a><span class="co">#&gt;  .. .. $ get     :function (var_name)  </span></span>
-<span id="cb15-31"><a href="#cb15-31" tabindex="-1"></a><span class="co">#&gt;  .. .. $ assign  :function (var_name, value)  </span></span>
-<span id="cb15-32"><a href="#cb15-32" tabindex="-1"></a><span class="co">#&gt;  .. .. - attr(*, &quot;class&quot;)= chr &quot;JSContext&quot;</span></span>
-<span id="cb15-33"><a href="#cb15-33" tabindex="-1"></a><span class="co">#&gt;  @ file     : chr &quot;/private/var/folders/fx/71by3f551qzb5wkxt82cv15m0000gp/T/RtmpgghkU5/Rinstcb413dfeba70/mighty.metadata/examples/_study.yml&quot;</span></span>
-<span id="cb15-34"><a href="#cb15-34" tabindex="-1"></a><span class="fu">str</span>(study<span class="sc">@</span>mighty)</span>
-<span id="cb15-35"><a href="#cb15-35" tabindex="-1"></a><span class="co">#&gt; &lt;mighty.metadata::mighty_config&gt; List of 2</span></span>
-<span id="cb15-36"><a href="#cb15-36" tabindex="-1"></a><span class="co">#&gt;  $ external_data:List of 3</span></span>
-<span id="cb15-37"><a href="#cb15-37" tabindex="-1"></a><span class="co">#&gt;   ..$ :List of 2</span></span>
-<span id="cb15-38"><a href="#cb15-38" tabindex="-1"></a><span class="co">#&gt;   .. ..$ id  : chr &quot;DM&quot;</span></span>
-<span id="cb15-39"><a href="#cb15-39" tabindex="-1"></a><span class="co">#&gt;   .. ..$ keys: chr [1:2] &quot;STUDYID&quot; &quot;USUBJID&quot;</span></span>
-<span id="cb15-40"><a href="#cb15-40" tabindex="-1"></a><span class="co">#&gt;   ..$ :List of 2</span></span>
-<span id="cb15-41"><a href="#cb15-41" tabindex="-1"></a><span class="co">#&gt;   .. ..$ id  : chr &quot;VS&quot;</span></span>
-<span id="cb15-42"><a href="#cb15-42" tabindex="-1"></a><span class="co">#&gt;   .. ..$ keys: chr [1:2] &quot;STUDYID&quot; &quot;USUBJID&quot;</span></span>
-<span id="cb15-43"><a href="#cb15-43" tabindex="-1"></a><span class="co">#&gt;   ..$ :List of 2</span></span>
-<span id="cb15-44"><a href="#cb15-44" tabindex="-1"></a><span class="co">#&gt;   .. ..$ id  : chr &quot;AE&quot;</span></span>
-<span id="cb15-45"><a href="#cb15-45" tabindex="-1"></a><span class="co">#&gt;   .. ..$ keys: chr [1:2] &quot;STUDYID&quot; &quot;USUBJID&quot;</span></span>
-<span id="cb15-46"><a href="#cb15-46" tabindex="-1"></a><span class="co">#&gt;  $ repos        : chr [1:2] &quot;NovoNordisk-OpenSource/mighty.standards/components@main&quot; &quot;.&quot;</span></span>
-<span id="cb15-47"><a href="#cb15-47" tabindex="-1"></a><span class="co">#&gt;  @ schema   : chr &quot;/private/var/folders/fx/71by3f551qzb5wkxt82cv15m0000gp/T/RtmpgghkU5/Rinstcb413dfeba70/mighty.metadata/schema/mighty.json&quot;</span></span>
-<span id="cb15-48"><a href="#cb15-48" tabindex="-1"></a><span class="co">#&gt;  @ validator: &lt;S7schema::validator&gt;</span></span>
-<span id="cb15-49"><a href="#cb15-49" tabindex="-1"></a><span class="co">#&gt;  .. @ context:List of 6</span></span>
-<span id="cb15-50"><a href="#cb15-50" tabindex="-1"></a><span class="co">#&gt;  .. .. $ context :&lt;externalptr&gt; </span></span>
-<span id="cb15-51"><a href="#cb15-51" tabindex="-1"></a><span class="co">#&gt;  .. .. $ validate:function (code_string)  </span></span>
-<span id="cb15-52"><a href="#cb15-52" tabindex="-1"></a><span class="co">#&gt;  .. .. $ source  :function (file = NULL, code = NULL)  </span></span>
-<span id="cb15-53"><a href="#cb15-53" tabindex="-1"></a><span class="co">#&gt;  .. .. $ call    :function (function_name, ...)  </span></span>
-<span id="cb15-54"><a href="#cb15-54" tabindex="-1"></a><span class="co">#&gt;  .. .. $ get     :function (var_name)  </span></span>
-<span id="cb15-55"><a href="#cb15-55" tabindex="-1"></a><span class="co">#&gt;  .. .. $ assign  :function (var_name, value)  </span></span>
-<span id="cb15-56"><a href="#cb15-56" tabindex="-1"></a><span class="co">#&gt;  .. .. - attr(*, &quot;class&quot;)= chr &quot;JSContext&quot;</span></span>
-<span id="cb15-57"><a href="#cb15-57" tabindex="-1"></a><span class="co">#&gt;  @ file     : chr &quot;/private/var/folders/fx/71by3f551qzb5wkxt82cv15m0000gp/T/RtmpgghkU5/Rinstcb413dfeba70/mighty.metadata/examples/_mighty.yml&quot;</span></span></code></pre></div>
-<p>The <code>_study.yml</code> file provides the <code>study_id</code>.
-The <code>_mighty.yml</code> file provides <code>external_data</code>
-definitions (source domains and their keys) and the <code>repos</code>
-where components are found.</p>
+<code>mighty_study()</code>. Besides the domain files, the directory can
+contain four optional study-level files:</p>
+<table>
+<colgroup>
+<col width="25%" />
+<col width="18%" />
+<col width="56%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>File</th>
+<th>Property</th>
+<th>Content</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>_study.yml</code></td>
+<td><code>@study</code></td>
+<td>Study-level properties (<code>study_config()</code>)</td>
+</tr>
+<tr class="even">
+<td><code>_mighty.yml</code></td>
+<td><code>@mighty</code></td>
+<td>mighty framework configuration (<code>mighty_config()</code>)</td>
+</tr>
+<tr class="odd">
+<td><code>_documents.yml</code></td>
+<td><code>@documents</code></td>
+<td>Study documents (<code>mighty_documents()</code>)</td>
+</tr>
+<tr class="even">
+<td><code>_codelists.yml</code></td>
+<td><code>@codelists</code></td>
+<td>Study codelists (<code>mighty_codelists()</code>)</td>
+</tr>
+</tbody>
+</table>
+<p>All other YAML files are loaded as domains and their file names must
+start with <code>ad</code> or <code>md</code> (case-insensitive); any
+other name is an error.</p>
+<div class="sourceCode" id="cb19"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb19-1"><a href="#cb19-1" tabindex="-1"></a>study_path <span class="ot">&lt;-</span> <span class="fu">system.file</span>(<span class="st">&quot;examples&quot;</span>, <span class="at">package =</span> <span class="st">&quot;mighty.metadata&quot;</span>)</span>
+<span id="cb19-2"><a href="#cb19-2" tabindex="-1"></a>study <span class="ot">&lt;-</span> <span class="fu">mighty_study</span>(study_path)</span>
+<span id="cb19-3"><a href="#cb19-3" tabindex="-1"></a>study</span>
+<span id="cb19-4"><a href="#cb19-4" tabindex="-1"></a><span class="co">#&gt; &lt;mighty.metadata::mighty_study/list/S7_object&gt;</span></span>
+<span id="cb19-5"><a href="#cb19-5" tabindex="-1"></a><span class="co">#&gt; @ mighty: &lt;mighty.metadata::mighty_config&gt;</span></span>
+<span id="cb19-6"><a href="#cb19-6" tabindex="-1"></a><span class="co">#&gt; @ study: &lt;mighty.metadata::study_config&gt;</span></span>
+<span id="cb19-7"><a href="#cb19-7" tabindex="-1"></a><span class="co">#&gt; @ documents: 2 entries</span></span>
+<span id="cb19-8"><a href="#cb19-8" tabindex="-1"></a><span class="co">#&gt; @ codelists: 1 entries</span></span>
+<span id="cb19-9"><a href="#cb19-9" tabindex="-1"></a><span class="co">#&gt; $ ADAE: &lt;mighty.metadata::mighty_domain&gt;</span></span>
+<span id="cb19-10"><a href="#cb19-10" tabindex="-1"></a><span class="co">#&gt; $ ADSL: &lt;mighty.metadata::mighty_domain&gt;</span></span>
+<span id="cb19-11"><a href="#cb19-11" tabindex="-1"></a><span class="co">#&gt; $ ADVS: &lt;mighty.metadata::mighty_domain&gt;</span></span></code></pre></div>
+<p>The bundled examples include all four study-level files. When a file
+is absent, <code>mighty_study()</code> prints a message;
+<code>@documents</code> and <code>@codelists</code> are then empty,
+while <code>@study</code> and <code>@mighty</code> are
+<code>NULL</code>.</p>
+<p>Access individual domains with <code>$</code> and study-level
+properties with <code>@</code>:</p>
+<div class="sourceCode" id="cb20"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb20-1"><a href="#cb20-1" tabindex="-1"></a><span class="fu">names</span>(study)</span>
+<span id="cb20-2"><a href="#cb20-2" tabindex="-1"></a><span class="co">#&gt; [1] &quot;ADAE&quot; &quot;ADSL&quot; &quot;ADVS&quot;</span></span>
+<span id="cb20-3"><a href="#cb20-3" tabindex="-1"></a>study<span class="sc">@</span>study<span class="sc">$</span>study_id</span>
+<span id="cb20-4"><a href="#cb20-4" tabindex="-1"></a><span class="co">#&gt; [1] &quot;example_study&quot;</span></span>
+<span id="cb20-5"><a href="#cb20-5" tabindex="-1"></a>study<span class="sc">@</span>mighty<span class="sc">$</span>repos</span>
+<span id="cb20-6"><a href="#cb20-6" tabindex="-1"></a><span class="co">#&gt; [1] &quot;NovoNordisk-OpenSource/mighty.standards/components@main&quot;</span></span>
+<span id="cb20-7"><a href="#cb20-7" tabindex="-1"></a><span class="co">#&gt; [2] &quot;.&quot;</span></span></code></pre></div>
+<p><code>_study.yml</code> holds the <code>study_id</code> and
+optionally the <code>standards</code> and <code>terminology</code> used
+in the study. <code>_mighty.yml</code> lists the source domains
+(<code>external_data</code>) and the repositories (<code>repos</code>)
+where mighty components are found. See
+<code>vignette(&quot;study-schema&quot;)</code> and
+<code>vignette(&quot;mighty-schema&quot;)</code> for their structure.</p>
+<p>Loading messages, such as the ones printed for missing study-level
+files, can be silenced with the
+<code>mighty.metadata.verbosity_level</code> option (see
+<code>?&quot;mighty.metadata-options&quot;</code>).</p>
+<p><code>filter_domains()</code> keeps only domains whose names start
+with given prefixes, e.g. to drop <code>MD*</code> domains:</p>
+<div class="sourceCode" id="cb21"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb21-1"><a href="#cb21-1" tabindex="-1"></a>study <span class="sc">|&gt;</span></span>
+<span id="cb21-2"><a href="#cb21-2" tabindex="-1"></a>  <span class="fu">filter_domains</span>(<span class="at">prefix =</span> <span class="st">&quot;AD&quot;</span>) <span class="sc">|&gt;</span></span>
+<span id="cb21-3"><a href="#cb21-3" tabindex="-1"></a>  <span class="fu">names</span>()</span>
+<span id="cb21-4"><a href="#cb21-4" tabindex="-1"></a><span class="co">#&gt; [1] &quot;ADAE&quot; &quot;ADSL&quot; &quot;ADVS&quot;</span></span></code></pre></div>
 </div>
 <div id="populating-core-variables" class="section level3">
 <h3>Populating Core Variables</h3>
@@ -685,22 +750,36 @@ should receive the propagated columns. This is a top-level YAML property
 on the consumer domain, so it is set via list assignment rather than
 <code>update_column()</code>.</li>
 </ul>
-<p><code>populate_core()</code> reads these flags and adds the marked
-ADSL columns to each consumer domain as predecessor columns.</p>
+<p><code>populate_core()</code> reads these flags and appends the marked
+ADSL columns to the end of each consumer domain as predecessor columns
+(<code>method: ADSL.&lt;COLUMN&gt;</code>,
+<code>origin: Predecessor</code>). It errors if a consumer domain
+already has a column with the same name, and only ADSL may mark columns
+with <code>is_core</code>.</p>
+<p>In YAML this looks like:</p>
+<div class="sourceCode" id="cb22"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb22-1"><a href="#cb22-1" tabindex="-1"></a><span class="co"># adsl.yml</span></span>
+<span id="cb22-2"><a href="#cb22-2" tabindex="-1"></a><span class="fu">columns</span><span class="kw">:</span></span>
+<span id="cb22-3"><a href="#cb22-3" tabindex="-1"></a><span class="at">  </span><span class="kw">- </span><span class="fu">id</span><span class="kw">:</span><span class="at"> SEX</span></span>
+<span id="cb22-4"><a href="#cb22-4" tabindex="-1"></a><span class="at">    </span><span class="fu">label</span><span class="kw">:</span><span class="at"> Sex</span></span>
+<span id="cb22-5"><a href="#cb22-5" tabindex="-1"></a><span class="at">    </span><span class="fu">is_core</span><span class="kw">:</span><span class="at"> </span><span class="ch">true</span></span>
+<span id="cb22-6"><a href="#cb22-6" tabindex="-1"></a></span>
+<span id="cb22-7"><a href="#cb22-7" tabindex="-1"></a><span class="co"># adae.yml</span></span>
+<span id="cb22-8"><a href="#cb22-8" tabindex="-1"></a><span class="fu">id</span><span class="kw">:</span><span class="at"> ADAE</span></span>
+<span id="cb22-9"><a href="#cb22-9" tabindex="-1"></a><span class="fu">usecore</span><span class="kw">:</span><span class="at"> </span><span class="ch">true</span></span></code></pre></div>
 <p>The bundled examples do not include these fields, so we add them here
 to demonstrate the workflow:</p>
-<div class="sourceCode" id="cb16"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" tabindex="-1"></a>study<span class="sc">$</span>ADSL <span class="ot">&lt;-</span> study<span class="sc">$</span>ADSL <span class="sc">|&gt;</span></span>
-<span id="cb16-2"><a href="#cb16-2" tabindex="-1"></a>  <span class="fu">update_column</span>(<span class="at">id =</span> <span class="st">&quot;SEX&quot;</span>, <span class="at">is_core =</span> <span class="cn">TRUE</span>) <span class="sc">|&gt;</span></span>
-<span id="cb16-3"><a href="#cb16-3" tabindex="-1"></a>  <span class="fu">update_column</span>(<span class="at">id =</span> <span class="st">&quot;RACE&quot;</span>, <span class="at">is_core =</span> <span class="cn">TRUE</span>)</span>
-<span id="cb16-4"><a href="#cb16-4" tabindex="-1"></a></span>
-<span id="cb16-5"><a href="#cb16-5" tabindex="-1"></a>study<span class="sc">$</span>ADAE[[<span class="st">&quot;usecore&quot;</span>]] <span class="ot">&lt;-</span> <span class="cn">TRUE</span></span>
-<span id="cb16-6"><a href="#cb16-6" tabindex="-1"></a></span>
-<span id="cb16-7"><a href="#cb16-7" tabindex="-1"></a>study <span class="ot">&lt;-</span> study <span class="sc">|&gt;</span></span>
-<span id="cb16-8"><a href="#cb16-8" tabindex="-1"></a>  <span class="fu">populate_core</span>()</span>
-<span id="cb16-9"><a href="#cb16-9" tabindex="-1"></a></span>
-<span id="cb16-10"><a href="#cb16-10" tabindex="-1"></a><span class="fu">list_columns</span>(study<span class="sc">$</span>ADAE)</span>
-<span id="cb16-11"><a href="#cb16-11" tabindex="-1"></a><span class="co">#&gt;  [1] &quot;STUDYID&quot;  &quot;USUBJID&quot;  &quot;AESEQ&quot;    &quot;AETERM&quot;   &quot;AEDECOD&quot;  &quot;AEBODSYS&quot;</span></span>
-<span id="cb16-12"><a href="#cb16-12" tabindex="-1"></a><span class="co">#&gt;  [7] &quot;ASTDT&quot;    &quot;AENDT&quot;    &quot;TRTEMFL&quot;  &quot;SEX&quot;      &quot;RACE&quot;</span></span></code></pre></div>
+<div class="sourceCode" id="cb23"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb23-1"><a href="#cb23-1" tabindex="-1"></a>study<span class="sc">$</span>ADSL <span class="ot">&lt;-</span> study<span class="sc">$</span>ADSL <span class="sc">|&gt;</span></span>
+<span id="cb23-2"><a href="#cb23-2" tabindex="-1"></a>  <span class="fu">update_column</span>(<span class="at">id =</span> <span class="st">&quot;SEX&quot;</span>, <span class="at">is_core =</span> <span class="cn">TRUE</span>) <span class="sc">|&gt;</span></span>
+<span id="cb23-3"><a href="#cb23-3" tabindex="-1"></a>  <span class="fu">update_column</span>(<span class="at">id =</span> <span class="st">&quot;RACE&quot;</span>, <span class="at">is_core =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb23-4"><a href="#cb23-4" tabindex="-1"></a></span>
+<span id="cb23-5"><a href="#cb23-5" tabindex="-1"></a>study<span class="sc">$</span>ADAE[[<span class="st">&quot;usecore&quot;</span>]] <span class="ot">&lt;-</span> <span class="cn">TRUE</span></span>
+<span id="cb23-6"><a href="#cb23-6" tabindex="-1"></a></span>
+<span id="cb23-7"><a href="#cb23-7" tabindex="-1"></a>study <span class="ot">&lt;-</span> study <span class="sc">|&gt;</span></span>
+<span id="cb23-8"><a href="#cb23-8" tabindex="-1"></a>  <span class="fu">populate_core</span>()</span>
+<span id="cb23-9"><a href="#cb23-9" tabindex="-1"></a></span>
+<span id="cb23-10"><a href="#cb23-10" tabindex="-1"></a><span class="fu">list_columns</span>(study<span class="sc">$</span>ADAE)</span>
+<span id="cb23-11"><a href="#cb23-11" tabindex="-1"></a><span class="co">#&gt;  [1] &quot;STUDYID&quot;  &quot;USUBJID&quot;  &quot;AESEQ&quot;    &quot;AETERM&quot;   &quot;AEDECOD&quot;  &quot;AEBODSYS&quot;</span></span>
+<span id="cb23-12"><a href="#cb23-12" tabindex="-1"></a><span class="co">#&gt;  [7] &quot;ASTDT&quot;    &quot;AENDT&quot;    &quot;TRTEMFL&quot;  &quot;SEX&quot;      &quot;RACE&quot;</span></span></code></pre></div>
 <p>SEX and RACE now appear in ADAE as predecessor columns sourced from
 ADSL.</p>
 </div>
@@ -709,64 +788,78 @@ ADSL.</p>
 <p>Columns that reference another domain (e.g.,
 <code>method: ADSL.SAFFL</code>) can inherit metadata from the
 referenced column. <code>populate_sparse()</code> performs this lookup
-across the study, filling in only missing properties.</p>
-<div class="sourceCode" id="cb17"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" tabindex="-1"></a><span class="co"># Before: SAFFL in ADVS references ADSL.SAFFL</span></span>
-<span id="cb17-2"><a href="#cb17-2" tabindex="-1"></a><span class="fu">select_column</span>(study<span class="sc">$</span>ADVS, <span class="at">id =</span> <span class="st">&quot;SAFFL&quot;</span>) <span class="sc">|&gt;</span></span>
-<span id="cb17-3"><a href="#cb17-3" tabindex="-1"></a>  <span class="fu">str</span>()</span>
-<span id="cb17-4"><a href="#cb17-4" tabindex="-1"></a><span class="co">#&gt; List of 4</span></span>
-<span id="cb17-5"><a href="#cb17-5" tabindex="-1"></a><span class="co">#&gt;  $ id    : chr &quot;SAFFL&quot;</span></span>
-<span id="cb17-6"><a href="#cb17-6" tabindex="-1"></a><span class="co">#&gt;  $ label : chr &quot;Safety Population Flag&quot;</span></span>
-<span id="cb17-7"><a href="#cb17-7" tabindex="-1"></a><span class="co">#&gt;  $ method: chr &quot;ADSL.SAFFL&quot;</span></span>
-<span id="cb17-8"><a href="#cb17-8" tabindex="-1"></a><span class="co">#&gt;  $ core  : chr &quot;Req&quot;</span></span></code></pre></div>
-<div class="sourceCode" id="cb18"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb18-1"><a href="#cb18-1" tabindex="-1"></a>study <span class="ot">&lt;-</span> study <span class="sc">|&gt;</span> <span class="fu">populate_sparse</span>()</span>
-<span id="cb18-2"><a href="#cb18-2" tabindex="-1"></a></span>
-<span id="cb18-3"><a href="#cb18-3" tabindex="-1"></a><span class="co"># After: origin inherited from ADSL</span></span>
-<span id="cb18-4"><a href="#cb18-4" tabindex="-1"></a><span class="fu">select_column</span>(study<span class="sc">$</span>ADVS, <span class="at">id =</span> <span class="st">&quot;SAFFL&quot;</span>) <span class="sc">|&gt;</span></span>
-<span id="cb18-5"><a href="#cb18-5" tabindex="-1"></a>  <span class="fu">str</span>()</span>
-<span id="cb18-6"><a href="#cb18-6" tabindex="-1"></a><span class="co">#&gt; List of 5</span></span>
-<span id="cb18-7"><a href="#cb18-7" tabindex="-1"></a><span class="co">#&gt;  $ id    : chr &quot;SAFFL&quot;</span></span>
-<span id="cb18-8"><a href="#cb18-8" tabindex="-1"></a><span class="co">#&gt;  $ label : chr &quot;Safety Population Flag&quot;</span></span>
-<span id="cb18-9"><a href="#cb18-9" tabindex="-1"></a><span class="co">#&gt;  $ method: chr &quot;ADSL.SAFFL&quot;</span></span>
-<span id="cb18-10"><a href="#cb18-10" tabindex="-1"></a><span class="co">#&gt;  $ core  : chr &quot;Req&quot;</span></span>
-<span id="cb18-11"><a href="#cb18-11" tabindex="-1"></a><span class="co">#&gt;  $ origin: chr &quot;Predecessor&quot;</span></span></code></pre></div>
+across the study for every predecessor column
+(<code>method: DOMAIN.COLUMN</code> or
+<code>origin: Predecessor</code>):</p>
+<ul>
+<li><code>origin</code> is set to <code>Predecessor</code>.</li>
+<li>Properties missing in the column (e.g. <code>label</code>,
+<code>format</code>, <code>codelist</code>) are copied from the
+referenced column; existing properties are not overwritten.
+<code>id</code>, <code>method</code>, <code>origin</code>,
+<code>is_core</code>, <code>component</code> and <code>depends</code>
+are never copied.</li>
+<li>If the referenced domain is not in the study (e.g. SDTM
+<code>DM</code>), only <code>origin</code> is set. If the domain exists
+but the column does not, it is an error.</li>
+</ul>
+<div class="sourceCode" id="cb24"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb24-1"><a href="#cb24-1" tabindex="-1"></a><span class="co"># Before: SAFFL in ADVS references ADSL.SAFFL</span></span>
+<span id="cb24-2"><a href="#cb24-2" tabindex="-1"></a><span class="fu">select_column</span>(study<span class="sc">$</span>ADVS, <span class="at">id =</span> <span class="st">&quot;SAFFL&quot;</span>) <span class="sc">|&gt;</span></span>
+<span id="cb24-3"><a href="#cb24-3" tabindex="-1"></a>  <span class="fu">str</span>()</span>
+<span id="cb24-4"><a href="#cb24-4" tabindex="-1"></a><span class="co">#&gt; List of 4</span></span>
+<span id="cb24-5"><a href="#cb24-5" tabindex="-1"></a><span class="co">#&gt;  $ id    : chr &quot;SAFFL&quot;</span></span>
+<span id="cb24-6"><a href="#cb24-6" tabindex="-1"></a><span class="co">#&gt;  $ label : chr &quot;Safety Population Flag&quot;</span></span>
+<span id="cb24-7"><a href="#cb24-7" tabindex="-1"></a><span class="co">#&gt;  $ method: chr &quot;ADSL.SAFFL&quot;</span></span>
+<span id="cb24-8"><a href="#cb24-8" tabindex="-1"></a><span class="co">#&gt;  $ core  : chr &quot;Req&quot;</span></span></code></pre></div>
+<div class="sourceCode" id="cb25"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb25-1"><a href="#cb25-1" tabindex="-1"></a>study <span class="ot">&lt;-</span> study <span class="sc">|&gt;</span> <span class="fu">populate_sparse</span>()</span>
+<span id="cb25-2"><a href="#cb25-2" tabindex="-1"></a></span>
+<span id="cb25-3"><a href="#cb25-3" tabindex="-1"></a><span class="co"># After: origin set to Predecessor</span></span>
+<span id="cb25-4"><a href="#cb25-4" tabindex="-1"></a><span class="fu">select_column</span>(study<span class="sc">$</span>ADVS, <span class="at">id =</span> <span class="st">&quot;SAFFL&quot;</span>) <span class="sc">|&gt;</span></span>
+<span id="cb25-5"><a href="#cb25-5" tabindex="-1"></a>  <span class="fu">str</span>()</span>
+<span id="cb25-6"><a href="#cb25-6" tabindex="-1"></a><span class="co">#&gt; List of 5</span></span>
+<span id="cb25-7"><a href="#cb25-7" tabindex="-1"></a><span class="co">#&gt;  $ id    : chr &quot;SAFFL&quot;</span></span>
+<span id="cb25-8"><a href="#cb25-8" tabindex="-1"></a><span class="co">#&gt;  $ label : chr &quot;Safety Population Flag&quot;</span></span>
+<span id="cb25-9"><a href="#cb25-9" tabindex="-1"></a><span class="co">#&gt;  $ method: chr &quot;ADSL.SAFFL&quot;</span></span>
+<span id="cb25-10"><a href="#cb25-10" tabindex="-1"></a><span class="co">#&gt;  $ core  : chr &quot;Req&quot;</span></span>
+<span id="cb25-11"><a href="#cb25-11" tabindex="-1"></a><span class="co">#&gt;  $ origin: chr &quot;Predecessor&quot;</span></span></code></pre></div>
 </div>
 <div id="the-complete-study-pipeline" class="section level3">
 <h3>The Complete Study Pipeline</h3>
 <p>Here is the full pipeline in one block:</p>
-<div class="sourceCode" id="cb19"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb19-1"><a href="#cb19-1" tabindex="-1"></a>study <span class="ot">&lt;-</span> <span class="fu">mighty_study</span>(study_path)</span>
-<span id="cb19-2"><a href="#cb19-2" tabindex="-1"></a><span class="co">#&gt; → No `_documents.yml` file found</span></span>
-<span id="cb19-3"><a href="#cb19-3" tabindex="-1"></a><span class="co">#&gt; → No `_codelists.yml` file found</span></span>
-<span id="cb19-4"><a href="#cb19-4" tabindex="-1"></a></span>
-<span id="cb19-5"><a href="#cb19-5" tabindex="-1"></a><span class="co"># Mark ADSL core variables</span></span>
-<span id="cb19-6"><a href="#cb19-6" tabindex="-1"></a>study<span class="sc">$</span>ADSL <span class="ot">&lt;-</span> study<span class="sc">$</span>ADSL <span class="sc">|&gt;</span></span>
-<span id="cb19-7"><a href="#cb19-7" tabindex="-1"></a>  <span class="fu">update_column</span>(<span class="at">id =</span> <span class="st">&quot;SEX&quot;</span>, <span class="at">is_core =</span> <span class="cn">TRUE</span>) <span class="sc">|&gt;</span></span>
-<span id="cb19-8"><a href="#cb19-8" tabindex="-1"></a>  <span class="fu">update_column</span>(<span class="at">id =</span> <span class="st">&quot;RACE&quot;</span>, <span class="at">is_core =</span> <span class="cn">TRUE</span>)</span>
-<span id="cb19-9"><a href="#cb19-9" tabindex="-1"></a></span>
-<span id="cb19-10"><a href="#cb19-10" tabindex="-1"></a><span class="co"># Mark consumer domains</span></span>
-<span id="cb19-11"><a href="#cb19-11" tabindex="-1"></a>study<span class="sc">$</span>ADAE[[<span class="st">&quot;usecore&quot;</span>]] <span class="ot">&lt;-</span> <span class="cn">TRUE</span></span>
-<span id="cb19-12"><a href="#cb19-12" tabindex="-1"></a></span>
-<span id="cb19-13"><a href="#cb19-13" tabindex="-1"></a><span class="co"># Run the pipeline</span></span>
-<span id="cb19-14"><a href="#cb19-14" tabindex="-1"></a>study <span class="ot">&lt;-</span> study <span class="sc">|&gt;</span></span>
-<span id="cb19-15"><a href="#cb19-15" tabindex="-1"></a>  <span class="fu">populate_core</span>() <span class="sc">|&gt;</span></span>
-<span id="cb19-16"><a href="#cb19-16" tabindex="-1"></a>  <span class="fu">populate_sparse</span>()</span></code></pre></div>
+<div class="sourceCode" id="cb26"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb26-1"><a href="#cb26-1" tabindex="-1"></a>study <span class="ot">&lt;-</span> <span class="fu">mighty_study</span>(study_path)</span>
+<span id="cb26-2"><a href="#cb26-2" tabindex="-1"></a></span>
+<span id="cb26-3"><a href="#cb26-3" tabindex="-1"></a><span class="co"># Mark ADSL core variables</span></span>
+<span id="cb26-4"><a href="#cb26-4" tabindex="-1"></a>study<span class="sc">$</span>ADSL <span class="ot">&lt;-</span> study<span class="sc">$</span>ADSL <span class="sc">|&gt;</span></span>
+<span id="cb26-5"><a href="#cb26-5" tabindex="-1"></a>  <span class="fu">update_column</span>(<span class="at">id =</span> <span class="st">&quot;SEX&quot;</span>, <span class="at">is_core =</span> <span class="cn">TRUE</span>) <span class="sc">|&gt;</span></span>
+<span id="cb26-6"><a href="#cb26-6" tabindex="-1"></a>  <span class="fu">update_column</span>(<span class="at">id =</span> <span class="st">&quot;RACE&quot;</span>, <span class="at">is_core =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb26-7"><a href="#cb26-7" tabindex="-1"></a></span>
+<span id="cb26-8"><a href="#cb26-8" tabindex="-1"></a><span class="co"># Mark consumer domains</span></span>
+<span id="cb26-9"><a href="#cb26-9" tabindex="-1"></a>study<span class="sc">$</span>ADAE[[<span class="st">&quot;usecore&quot;</span>]] <span class="ot">&lt;-</span> <span class="cn">TRUE</span></span>
+<span id="cb26-10"><a href="#cb26-10" tabindex="-1"></a></span>
+<span id="cb26-11"><a href="#cb26-11" tabindex="-1"></a><span class="co"># Run the pipeline</span></span>
+<span id="cb26-12"><a href="#cb26-12" tabindex="-1"></a>study <span class="ot">&lt;-</span> study <span class="sc">|&gt;</span></span>
+<span id="cb26-13"><a href="#cb26-13" tabindex="-1"></a>  <span class="fu">populate_core</span>() <span class="sc">|&gt;</span></span>
+<span id="cb26-14"><a href="#cb26-14" tabindex="-1"></a>  <span class="fu">populate_sparse</span>()</span></code></pre></div>
 <p>If your YAML files already include the <code>is_core</code> and
 <code>usecore</code> flags, the entire pipeline collapses to a single
 call. Passing <code>populate = TRUE</code> is equivalent to calling
 <code>populate_core()</code> then <code>populate_sparse()</code> after
 loading:</p>
-<div class="sourceCode" id="cb20"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb20-1"><a href="#cb20-1" tabindex="-1"></a>study <span class="ot">&lt;-</span> <span class="fu">mighty_study</span>(study_path, <span class="at">populate =</span> <span class="cn">TRUE</span>)</span>
-<span id="cb20-2"><a href="#cb20-2" tabindex="-1"></a><span class="co">#&gt; → No `_documents.yml` file found</span></span>
-<span id="cb20-3"><a href="#cb20-3" tabindex="-1"></a><span class="co">#&gt; → No `_codelists.yml` file found</span></span></code></pre></div>
+<div class="sourceCode" id="cb27"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb27-1"><a href="#cb27-1" tabindex="-1"></a>study <span class="ot">&lt;-</span> <span class="fu">mighty_study</span>(study_path, <span class="at">populate =</span> <span class="cn">TRUE</span>)</span></code></pre></div>
 </div>
 <div id="saving-a-study" class="section level3">
 <h3>Saving a Study</h3>
-<p>Write all domain files, <code>_study.yml</code>, and
-<code>_mighty.yml</code> back to disk with
-<code>write_config()</code>:</p>
-<div class="sourceCode" id="cb21"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb21-1"><a href="#cb21-1" tabindex="-1"></a>out <span class="ot">&lt;-</span> withr<span class="sc">::</span><span class="fu">local_tempdir</span>()</span>
-<span id="cb21-2"><a href="#cb21-2" tabindex="-1"></a><span class="fu">write_config</span>(study, <span class="at">path =</span> out)</span>
-<span id="cb21-3"><a href="#cb21-3" tabindex="-1"></a><span class="fu">list.files</span>(out)</span>
-<span id="cb21-4"><a href="#cb21-4" tabindex="-1"></a><span class="co">#&gt; [1] &quot;_mighty.yml&quot; &quot;_study.yml&quot;  &quot;adae.yml&quot;    &quot;adsl.yml&quot;    &quot;advs.yml&quot;</span></span></code></pre></div>
+<p>Write all domain files back to disk with <code>write_config()</code>.
+<code>_study.yml</code> and <code>_mighty.yml</code> are written when
+<code>@study</code> and <code>@mighty</code> are set, and
+<code>_documents.yml</code> and <code>_codelists.yml</code> when
+<code>@documents</code> and <code>@codelists</code> are not empty:</p>
+<div class="sourceCode" id="cb28"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb28-1"><a href="#cb28-1" tabindex="-1"></a>out <span class="ot">&lt;-</span> <span class="fu">tempfile</span>()</span>
+<span id="cb28-2"><a href="#cb28-2" tabindex="-1"></a><span class="fu">dir.create</span>(out)</span>
+<span id="cb28-3"><a href="#cb28-3" tabindex="-1"></a><span class="fu">write_config</span>(study, <span class="at">path =</span> out)</span>
+<span id="cb28-4"><a href="#cb28-4" tabindex="-1"></a><span class="fu">list.files</span>(out)</span>
+<span id="cb28-5"><a href="#cb28-5" tabindex="-1"></a><span class="co">#&gt; [1] &quot;_codelists.yml&quot; &quot;_documents.yml&quot; &quot;_mighty.yml&quot;    &quot;_study.yml&quot;    </span></span>
+<span id="cb28-6"><a href="#cb28-6" tabindex="-1"></a><span class="co">#&gt; [5] &quot;adae.yml&quot;       &quot;adsl.yml&quot;       &quot;advs.yml&quot;</span></span></code></pre></div>
 <p>Omit <code>path</code> to write back to the original directory
 (<code>study@path</code>).</p>
 </div>
@@ -777,29 +870,171 @@ loading:</p>
 <code>include</code> fields. Conditions are wrapped in
 <code>{braces}</code> and evaluated as R expressions (via
 <code>glue::glue_data()</code>) against the study’s <code>@study</code>
-values.</p>
-<div class="sourceCode" id="cb22"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb22-1"><a href="#cb22-1" tabindex="-1"></a>study <span class="ot">&lt;-</span> <span class="fu">mighty_study</span>(study_path)</span>
-<span id="cb22-2"><a href="#cb22-2" tabindex="-1"></a><span class="co">#&gt; → No `_documents.yml` file found</span></span>
-<span id="cb22-3"><a href="#cb22-3" tabindex="-1"></a><span class="co">#&gt; → No `_codelists.yml` file found</span></span>
-<span id="cb22-4"><a href="#cb22-4" tabindex="-1"></a></span>
-<span id="cb22-5"><a href="#cb22-5" tabindex="-1"></a>study<span class="sc">$</span>ADVS <span class="ot">&lt;-</span> study<span class="sc">$</span>ADVS <span class="sc">|&gt;</span></span>
-<span id="cb22-6"><a href="#cb22-6" tabindex="-1"></a>  <span class="fu">update_column</span>(</span>
-<span id="cb22-7"><a href="#cb22-7" tabindex="-1"></a>    <span class="at">id =</span> <span class="st">&quot;STUDYID&quot;</span>,</span>
-<span id="cb22-8"><a href="#cb22-8" tabindex="-1"></a>    <span class="at">include =</span> <span class="st">&quot;{study_id == &#39;example_study&#39;}&quot;</span></span>
-<span id="cb22-9"><a href="#cb22-9" tabindex="-1"></a>  )</span></code></pre></div>
+values. <code>include</code> can also be a plain <code>true</code> or
+<code>false</code>:</p>
+<div class="sourceCode" id="cb29"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb29-1"><a href="#cb29-1" tabindex="-1"></a><span class="fu">columns</span><span class="kw">:</span></span>
+<span id="cb29-2"><a href="#cb29-2" tabindex="-1"></a><span class="at">  </span><span class="kw">- </span><span class="fu">id</span><span class="kw">:</span><span class="at"> STUDYID</span></span>
+<span id="cb29-3"><a href="#cb29-3" tabindex="-1"></a><span class="at">    </span><span class="fu">label</span><span class="kw">:</span><span class="at"> Study Identifier</span></span>
+<span id="cb29-4"><a href="#cb29-4" tabindex="-1"></a><span class="at">    </span><span class="fu">include</span><span class="kw">:</span><span class="at"> </span><span class="st">&quot;{study_id == &#39;example_study&#39;}&quot;</span></span>
+<span id="cb29-5"><a href="#cb29-5" tabindex="-1"></a><span class="at">  </span><span class="kw">- </span><span class="fu">id</span><span class="kw">:</span><span class="at"> SITEID</span></span>
+<span id="cb29-6"><a href="#cb29-6" tabindex="-1"></a><span class="at">    </span><span class="fu">label</span><span class="kw">:</span><span class="at"> Study Site Identifier</span></span>
+<span id="cb29-7"><a href="#cb29-7" tabindex="-1"></a><span class="at">    </span><span class="fu">include</span><span class="kw">:</span><span class="at"> </span><span class="ch">false</span></span></code></pre></div>
+<p>The same condition set in R:</p>
+<div class="sourceCode" id="cb30"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb30-1"><a href="#cb30-1" tabindex="-1"></a>study <span class="ot">&lt;-</span> <span class="fu">mighty_study</span>(study_path)</span>
+<span id="cb30-2"><a href="#cb30-2" tabindex="-1"></a></span>
+<span id="cb30-3"><a href="#cb30-3" tabindex="-1"></a>study<span class="sc">$</span>ADVS <span class="ot">&lt;-</span> study<span class="sc">$</span>ADVS <span class="sc">|&gt;</span></span>
+<span id="cb30-4"><a href="#cb30-4" tabindex="-1"></a>  <span class="fu">update_column</span>(</span>
+<span id="cb30-5"><a href="#cb30-5" tabindex="-1"></a>    <span class="at">id =</span> <span class="st">&quot;STUDYID&quot;</span>,</span>
+<span id="cb30-6"><a href="#cb30-6" tabindex="-1"></a>    <span class="at">include =</span> <span class="st">&quot;{study_id == &#39;example_study&#39;}&quot;</span></span>
+<span id="cb30-7"><a href="#cb30-7" tabindex="-1"></a>  )</span></code></pre></div>
 <p>When <code>study_id</code> in <code>@study</code> matches, the
 condition is <code>TRUE</code> and the column is kept:</p>
-<div class="sourceCode" id="cb23"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb23-1"><a href="#cb23-1" tabindex="-1"></a>resolved <span class="ot">&lt;-</span> <span class="fu">resolve_includes</span>(study)</span>
-<span id="cb23-2"><a href="#cb23-2" tabindex="-1"></a><span class="fu">list_columns</span>(resolved<span class="sc">$</span>ADVS)</span>
-<span id="cb23-3"><a href="#cb23-3" tabindex="-1"></a><span class="co">#&gt;  [1] &quot;STUDYID&quot;  &quot;USUBJID&quot;  &quot;SAFFL&quot;    &quot;TRTP&quot;     &quot;VISITNUM&quot; &quot;AVISITN&quot; </span></span>
-<span id="cb23-4"><a href="#cb23-4" tabindex="-1"></a><span class="co">#&gt;  [7] &quot;AVISIT&quot;   &quot;PARAMCD&quot;  &quot;PARAM&quot;    &quot;AVAL&quot;     &quot;AVALC&quot;</span></span></code></pre></div>
+<div class="sourceCode" id="cb31"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb31-1"><a href="#cb31-1" tabindex="-1"></a>resolved <span class="ot">&lt;-</span> <span class="fu">resolve_includes</span>(study)</span>
+<span id="cb31-2"><a href="#cb31-2" tabindex="-1"></a><span class="fu">list_columns</span>(resolved<span class="sc">$</span>ADVS)</span>
+<span id="cb31-3"><a href="#cb31-3" tabindex="-1"></a><span class="co">#&gt;  [1] &quot;STUDYID&quot;  &quot;USUBJID&quot;  &quot;SAFFL&quot;    &quot;TRTP&quot;     &quot;VISITNUM&quot; &quot;AVISITN&quot; </span></span>
+<span id="cb31-4"><a href="#cb31-4" tabindex="-1"></a><span class="co">#&gt;  [7] &quot;AVISIT&quot;   &quot;PARAMCD&quot;  &quot;PARAM&quot;    &quot;AVAL&quot;     &quot;AVALC&quot;</span></span></code></pre></div>
 <p>Override with a different value and the column is removed:</p>
-<div class="sourceCode" id="cb24"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb24-1"><a href="#cb24-1" tabindex="-1"></a>resolved <span class="ot">&lt;-</span> <span class="fu">resolve_includes</span>(study, <span class="at">info =</span> <span class="fu">list</span>(<span class="at">study_id =</span> <span class="st">&quot;other&quot;</span>))</span>
-<span id="cb24-2"><a href="#cb24-2" tabindex="-1"></a><span class="fu">list_columns</span>(resolved<span class="sc">$</span>ADVS)</span>
-<span id="cb24-3"><a href="#cb24-3" tabindex="-1"></a><span class="co">#&gt;  [1] &quot;USUBJID&quot;  &quot;SAFFL&quot;    &quot;TRTP&quot;     &quot;VISITNUM&quot; &quot;AVISITN&quot;  &quot;AVISIT&quot;  </span></span>
-<span id="cb24-4"><a href="#cb24-4" tabindex="-1"></a><span class="co">#&gt;  [7] &quot;PARAMCD&quot;  &quot;PARAM&quot;    &quot;AVAL&quot;     &quot;AVALC&quot;</span></span></code></pre></div>
-<p><code>include</code> can be applied to columns, rows, parameters, and
-individual columns within a parameter.</p>
+<div class="sourceCode" id="cb32"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb32-1"><a href="#cb32-1" tabindex="-1"></a>resolved <span class="ot">&lt;-</span> <span class="fu">resolve_includes</span>(study, <span class="at">info =</span> <span class="fu">list</span>(<span class="at">study_id =</span> <span class="st">&quot;other&quot;</span>))</span>
+<span id="cb32-2"><a href="#cb32-2" tabindex="-1"></a><span class="fu">list_columns</span>(resolved<span class="sc">$</span>ADVS)</span>
+<span id="cb32-3"><a href="#cb32-3" tabindex="-1"></a><span class="co">#&gt;  [1] &quot;USUBJID&quot;  &quot;SAFFL&quot;    &quot;TRTP&quot;     &quot;VISITNUM&quot; &quot;AVISITN&quot;  &quot;AVISIT&quot;  </span></span>
+<span id="cb32-4"><a href="#cb32-4" tabindex="-1"></a><span class="co">#&gt;  [7] &quot;PARAMCD&quot;  &quot;PARAM&quot;    &quot;AVAL&quot;     &quot;AVALC&quot;</span></span></code></pre></div>
+<p><code>include</code> can be applied to whole domains, columns, rows,
+parameters, and individual columns within a parameter. A domain whose
+condition is <code>FALSE</code> is removed from the study.
+<code>info</code> can hold any values used in the conditions, not only
+<code>study_id</code>.</p>
+<div id="row-subsets" class="section level3">
+<h3>Row Subsets</h3>
+<p>A row action can be restricted to a subset of the source rows with
+the <code>subset</code> field
+(e.g. <code>subset: STUDYID == &#39;STUDY1&#39;</code>).
+<code>resolve_subsets()</code> folds the subset into the row’s mighty
+component so that the generated code only uses those rows. See
+<code>?resolve_subsets</code> for details and requirements.</p>
+</div>
+</div>
+<div id="documents" class="section level2">
+<h2>Documents</h2>
+<p>Study-level documents (e.g. the SAP) are stored in
+<code>_documents.yml</code> and available as <code>@documents</code>.
+Each document has an <code>id</code>, <code>title</code>,
+<code>href</code> and a <code>doctype</code> of <code>&quot;suppdoc&quot;</code>,
+<code>&quot;comment&quot;</code> or <code>&quot;method&quot;</code>. The bundled
+<code>_documents.yml</code> contains:</p>
+<div class="sourceCode" id="cb33"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb33-1"><a href="#cb33-1" tabindex="-1"></a><span class="kw">- </span><span class="fu">id</span><span class="kw">:</span><span class="at"> SAP</span></span>
+<span id="cb33-2"><a href="#cb33-2" tabindex="-1"></a><span class="at">  </span><span class="fu">title</span><span class="kw">:</span><span class="at"> Statistical Analysis Plan</span></span>
+<span id="cb33-3"><a href="#cb33-3" tabindex="-1"></a><span class="at">  </span><span class="fu">doctype</span><span class="kw">:</span><span class="at"> suppdoc</span></span>
+<span id="cb33-4"><a href="#cb33-4" tabindex="-1"></a><span class="at">  </span><span class="fu">href</span><span class="kw">:</span><span class="at"> ./docs/sap.pdf</span></span>
+<span id="cb33-5"><a href="#cb33-5" tabindex="-1"></a></span>
+<span id="cb33-6"><a href="#cb33-6" tabindex="-1"></a><span class="kw">- </span><span class="fu">id</span><span class="kw">:</span><span class="at"> DERIV_METHODS</span></span>
+<span id="cb33-7"><a href="#cb33-7" tabindex="-1"></a><span class="at">  </span><span class="fu">title</span><span class="kw">:</span><span class="at"> Derivation Methods</span></span>
+<span id="cb33-8"><a href="#cb33-8" tabindex="-1"></a><span class="at">  </span><span class="fu">doctype</span><span class="kw">:</span><span class="at"> method</span></span>
+<span id="cb33-9"><a href="#cb33-9" tabindex="-1"></a><span class="at">  </span><span class="fu">href</span><span class="kw">:</span><span class="at"> ./docs/methods.pdf</span></span></code></pre></div>
+<div class="sourceCode" id="cb34"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb34-1"><a href="#cb34-1" tabindex="-1"></a><span class="fu">list_documents</span>(study)</span>
+<span id="cb34-2"><a href="#cb34-2" tabindex="-1"></a><span class="co">#&gt; [1] &quot;SAP&quot;           &quot;DERIV_METHODS&quot;</span></span></code></pre></div>
+<p>Domains and columns (including columns within parameters) reference
+documents by <code>id</code> in their <code>documents</code> field,
+optionally with a <code>page</code>:</p>
+<div class="sourceCode" id="cb35"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb35-1"><a href="#cb35-1" tabindex="-1"></a><span class="fu">columns</span><span class="kw">:</span></span>
+<span id="cb35-2"><a href="#cb35-2" tabindex="-1"></a><span class="at">  </span><span class="kw">- </span><span class="fu">id</span><span class="kw">:</span><span class="at"> SAFFL</span></span>
+<span id="cb35-3"><a href="#cb35-3" tabindex="-1"></a><span class="at">    </span><span class="fu">label</span><span class="kw">:</span><span class="at"> Safety Population Flag</span></span>
+<span id="cb35-4"><a href="#cb35-4" tabindex="-1"></a><span class="at">    </span><span class="fu">origin</span><span class="kw">:</span><span class="at"> Derived</span></span>
+<span id="cb35-5"><a href="#cb35-5" tabindex="-1"></a><span class="at">    </span><span class="fu">documents</span><span class="kw">:</span></span>
+<span id="cb35-6"><a href="#cb35-6" tabindex="-1"></a><span class="at">      </span><span class="kw">- </span><span class="fu">id</span><span class="kw">:</span><span class="at"> DERIV_METHODS</span></span>
+<span id="cb35-7"><a href="#cb35-7" tabindex="-1"></a><span class="at">        </span><span class="fu">page</span><span class="kw">:</span><span class="at"> </span><span class="dv">12</span></span></code></pre></div>
+<p>The <code>list_documents()</code>, <code>select_document()</code>,
+<code>add_document()</code>, <code>update_document()</code> and
+<code>remove_documents()</code> verbs work on both a study and a
+<code>mighty_documents()</code> object:</p>
+<div class="sourceCode" id="cb36"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb36-1"><a href="#cb36-1" tabindex="-1"></a>study <span class="ot">&lt;-</span> study <span class="sc">|&gt;</span></span>
+<span id="cb36-2"><a href="#cb36-2" tabindex="-1"></a>  <span class="fu">add_document</span>(</span>
+<span id="cb36-3"><a href="#cb36-3" tabindex="-1"></a>    <span class="at">id =</span> <span class="st">&quot;PROTOCOL&quot;</span>,</span>
+<span id="cb36-4"><a href="#cb36-4" tabindex="-1"></a>    <span class="at">title =</span> <span class="st">&quot;Study Protocol&quot;</span>,</span>
+<span id="cb36-5"><a href="#cb36-5" tabindex="-1"></a>    <span class="at">doctype =</span> <span class="st">&quot;suppdoc&quot;</span>,</span>
+<span id="cb36-6"><a href="#cb36-6" tabindex="-1"></a>    <span class="at">href =</span> <span class="st">&quot;./docs/protocol.pdf&quot;</span></span>
+<span id="cb36-7"><a href="#cb36-7" tabindex="-1"></a>  )</span>
+<span id="cb36-8"><a href="#cb36-8" tabindex="-1"></a></span>
+<span id="cb36-9"><a href="#cb36-9" tabindex="-1"></a><span class="fu">list_documents</span>(study)</span>
+<span id="cb36-10"><a href="#cb36-10" tabindex="-1"></a><span class="co">#&gt; [1] &quot;SAP&quot;           &quot;DERIV_METHODS&quot; &quot;PROTOCOL&quot;</span></span></code></pre></div>
+<p>References can also be added in R:</p>
+<div class="sourceCode" id="cb37"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb37-1"><a href="#cb37-1" tabindex="-1"></a>study<span class="sc">$</span>ADSL <span class="ot">&lt;-</span> study<span class="sc">$</span>ADSL <span class="sc">|&gt;</span></span>
+<span id="cb37-2"><a href="#cb37-2" tabindex="-1"></a>  <span class="fu">update_column</span>(<span class="at">id =</span> <span class="st">&quot;SAFFL&quot;</span>, <span class="at">documents =</span> <span class="fu">list</span>(<span class="fu">list</span>(<span class="at">id =</span> <span class="st">&quot;SAP&quot;</span>, <span class="at">page =</span> <span class="dv">12</span>)))</span></code></pre></div>
+<p><code>check_document_references()</code> verifies that every
+referenced document exists, that <code>&quot;method&quot;</code> documents are
+only used where <code>origin</code> is <code>&quot;Derived&quot;</code>, and warns
+when a <code>&quot;comment&quot;</code> document is referenced without a
+<code>comment</code>:</p>
+<div class="sourceCode" id="cb38"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb38-1"><a href="#cb38-1" tabindex="-1"></a><span class="fu">check_document_references</span>(study)</span></code></pre></div>
+</div>
+<div id="codelists" class="section level2">
+<h2>Codelists</h2>
+<p>Codelists are stored in <code>_codelists.yml</code> and available as
+<code>@codelists</code>. A codelist is either sponsor-defined
+(<code>values</code>) or extends an external codelist, such as CDISC CT
+(<code>extend</code>). The bundled <code>_codelists.yml</code> contains
+one sponsor-defined codelist:</p>
+<div class="sourceCode" id="cb39"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb39-1"><a href="#cb39-1" tabindex="-1"></a><span class="kw">- </span><span class="fu">id</span><span class="kw">:</span><span class="at"> SEX</span></span>
+<span id="cb39-2"><a href="#cb39-2" tabindex="-1"></a><span class="at">  </span><span class="fu">label</span><span class="kw">:</span><span class="at"> Sex</span></span>
+<span id="cb39-3"><a href="#cb39-3" tabindex="-1"></a><span class="at">  </span><span class="fu">description</span><span class="kw">:</span><span class="at"> Sex of the subject</span></span>
+<span id="cb39-4"><a href="#cb39-4" tabindex="-1"></a><span class="at">  </span><span class="fu">datatype</span><span class="kw">:</span><span class="at"> text</span></span>
+<span id="cb39-5"><a href="#cb39-5" tabindex="-1"></a><span class="at">  </span><span class="fu">values</span><span class="kw">:</span></span>
+<span id="cb39-6"><a href="#cb39-6" tabindex="-1"></a><span class="at">    </span><span class="kw">- </span><span class="fu">code</span><span class="kw">:</span><span class="at"> F</span></span>
+<span id="cb39-7"><a href="#cb39-7" tabindex="-1"></a><span class="at">      </span><span class="fu">decode</span><span class="kw">:</span><span class="at"> Female</span></span>
+<span id="cb39-8"><a href="#cb39-8" tabindex="-1"></a><span class="at">    </span><span class="kw">- </span><span class="fu">code</span><span class="kw">:</span><span class="at"> M</span></span>
+<span id="cb39-9"><a href="#cb39-9" tabindex="-1"></a><span class="at">      </span><span class="fu">decode</span><span class="kw">:</span><span class="at"> Male</span></span></code></pre></div>
+<div class="sourceCode" id="cb40"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb40-1"><a href="#cb40-1" tabindex="-1"></a><span class="fu">list_codelists</span>(study)</span>
+<span id="cb40-2"><a href="#cb40-2" tabindex="-1"></a><span class="co">#&gt; [1] &quot;SEX&quot;</span></span>
+<span id="cb40-3"><a href="#cb40-3" tabindex="-1"></a><span class="fu">select_codelist</span>(study, <span class="at">id =</span> <span class="st">&quot;SEX&quot;</span>) <span class="sc">|&gt;</span></span>
+<span id="cb40-4"><a href="#cb40-4" tabindex="-1"></a>  <span class="fu">str</span>()</span>
+<span id="cb40-5"><a href="#cb40-5" tabindex="-1"></a><span class="co">#&gt; List of 5</span></span>
+<span id="cb40-6"><a href="#cb40-6" tabindex="-1"></a><span class="co">#&gt;  $ id         : chr &quot;SEX&quot;</span></span>
+<span id="cb40-7"><a href="#cb40-7" tabindex="-1"></a><span class="co">#&gt;  $ label      : chr &quot;Sex&quot;</span></span>
+<span id="cb40-8"><a href="#cb40-8" tabindex="-1"></a><span class="co">#&gt;  $ description: chr &quot;Sex of the subject&quot;</span></span>
+<span id="cb40-9"><a href="#cb40-9" tabindex="-1"></a><span class="co">#&gt;  $ datatype   : chr &quot;text&quot;</span></span>
+<span id="cb40-10"><a href="#cb40-10" tabindex="-1"></a><span class="co">#&gt;  $ values     :List of 2</span></span>
+<span id="cb40-11"><a href="#cb40-11" tabindex="-1"></a><span class="co">#&gt;   ..$ :List of 2</span></span>
+<span id="cb40-12"><a href="#cb40-12" tabindex="-1"></a><span class="co">#&gt;   .. ..$ code  : chr &quot;F&quot;</span></span>
+<span id="cb40-13"><a href="#cb40-13" tabindex="-1"></a><span class="co">#&gt;   .. ..$ decode: chr &quot;Female&quot;</span></span>
+<span id="cb40-14"><a href="#cb40-14" tabindex="-1"></a><span class="co">#&gt;   ..$ :List of 2</span></span>
+<span id="cb40-15"><a href="#cb40-15" tabindex="-1"></a><span class="co">#&gt;   .. ..$ code  : chr &quot;M&quot;</span></span>
+<span id="cb40-16"><a href="#cb40-16" tabindex="-1"></a><span class="co">#&gt;   .. ..$ decode: chr &quot;Male&quot;</span></span></code></pre></div>
+<p>Columns refer to a codelist by its <code>id</code> in their
+<code>codelist</code> field, as <code>SEX</code> does in the bundled
+<code>adsl.yml</code>:</p>
+<div class="sourceCode" id="cb41"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb41-1"><a href="#cb41-1" tabindex="-1"></a><span class="fu">columns</span><span class="kw">:</span></span>
+<span id="cb41-2"><a href="#cb41-2" tabindex="-1"></a><span class="at">  </span><span class="kw">- </span><span class="fu">id</span><span class="kw">:</span><span class="at"> SEX</span></span>
+<span id="cb41-3"><a href="#cb41-3" tabindex="-1"></a><span class="at">    </span><span class="fu">label</span><span class="kw">:</span><span class="at"> Sex</span></span>
+<span id="cb41-4"><a href="#cb41-4" tabindex="-1"></a><span class="at">    </span><span class="fu">codelist</span><span class="kw">:</span><span class="at"> SEX</span></span></code></pre></div>
+<p>Codelists can also be added in R. Here we add a sponsor-defined value
+to the extensible external <code>LOC</code> codelist:</p>
+<div class="sourceCode" id="cb42"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb42-1"><a href="#cb42-1" tabindex="-1"></a>study <span class="ot">&lt;-</span> study <span class="sc">|&gt;</span></span>
+<span id="cb42-2"><a href="#cb42-2" tabindex="-1"></a>  <span class="fu">extend_codelist_values</span>(</span>
+<span id="cb42-3"><a href="#cb42-3" tabindex="-1"></a>    <span class="at">id =</span> <span class="st">&quot;LOC&quot;</span>,</span>
+<span id="cb42-4"><a href="#cb42-4" tabindex="-1"></a>    <span class="at">code =</span> <span class="st">&quot;MY CUSTOM LOCATION&quot;</span>,</span>
+<span id="cb42-5"><a href="#cb42-5" tabindex="-1"></a>    <span class="at">decode =</span> <span class="st">&quot;My Custom Location&quot;</span></span>
+<span id="cb42-6"><a href="#cb42-6" tabindex="-1"></a>  )</span>
+<span id="cb42-7"><a href="#cb42-7" tabindex="-1"></a></span>
+<span id="cb42-8"><a href="#cb42-8" tabindex="-1"></a><span class="fu">list_codelists</span>(study)</span>
+<span id="cb42-9"><a href="#cb42-9" tabindex="-1"></a><span class="co">#&gt; [1] &quot;SEX&quot; &quot;LOC&quot;</span></span></code></pre></div>
+<p>Codelists can be added before any column uses them. Use
+<code>check_codelist_references()</code> to check that every codelist is
+referenced:</p>
+<div class="sourceCode" id="cb43"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb43-1"><a href="#cb43-1" tabindex="-1"></a><span class="fu">check_codelist_references</span>(study)</span>
+<span id="cb43-2"><a href="#cb43-2" tabindex="-1"></a><span class="co">#&gt; Error in `check_codelist_references()`:</span></span>
+<span id="cb43-3"><a href="#cb43-3" tabindex="-1"></a><span class="co">#&gt; ! Codelist &quot;LOC&quot; is not referenced by any column.</span></span>
+<span id="cb43-4"><a href="#cb43-4" tabindex="-1"></a><span class="co">#&gt; ℹ Reference the codelist in a column codelist field or remove it from</span></span>
+<span id="cb43-5"><a href="#cb43-5" tabindex="-1"></a><span class="co">#&gt;   &#39;_codelists.yml&#39;.</span></span></code></pre></div>
+<div class="sourceCode" id="cb44"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb44-1"><a href="#cb44-1" tabindex="-1"></a>study<span class="sc">$</span>ADVS <span class="ot">&lt;-</span> study<span class="sc">$</span>ADVS <span class="sc">|&gt;</span></span>
+<span id="cb44-2"><a href="#cb44-2" tabindex="-1"></a>  <span class="fu">add_column</span>(</span>
+<span id="cb44-3"><a href="#cb44-3" tabindex="-1"></a>    <span class="at">id =</span> <span class="st">&quot;VSLOC&quot;</span>,</span>
+<span id="cb44-4"><a href="#cb44-4" tabindex="-1"></a>    <span class="at">label =</span> <span class="st">&quot;Location of Vital Signs Measurement&quot;</span>,</span>
+<span id="cb44-5"><a href="#cb44-5" tabindex="-1"></a>    <span class="at">codelist =</span> <span class="st">&quot;LOC&quot;</span></span>
+<span id="cb44-6"><a href="#cb44-6" tabindex="-1"></a>  )</span>
+<span id="cb44-7"><a href="#cb44-7" tabindex="-1"></a></span>
+<span id="cb44-8"><a href="#cb44-8" tabindex="-1"></a><span class="fu">check_codelist_references</span>(study)</span></code></pre></div>
+<p>See <code>vignette(&quot;codelists-schema&quot;)</code> for all operation
+groups and validation rules, and <code>?list_codelists</code> for all
+codelist verbs.</p>
 </div>
 <div id="creating-flat-metadata-tables" class="section level2">
 <h2>Creating Flat Metadata Tables</h2>
@@ -807,49 +1042,73 @@ individual columns within a parameter.</p>
 specifications into tibbles. This is the format consumed by downstream
 mighty tools.</p>
 <p><code>create_md_table()</code> gives one row per dataset:</p>
-<div class="sourceCode" id="cb25"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb25-1"><a href="#cb25-1" tabindex="-1"></a><span class="fu">create_md_table</span>(study)</span>
-<span id="cb25-2"><a href="#cb25-2" tabindex="-1"></a><span class="co">#&gt; # A tibble: 3 × 8</span></span>
-<span id="cb25-3"><a href="#cb25-3" tabindex="-1"></a><span class="co">#&gt;   order id    label                       class subclass structure keys  comment</span></span>
-<span id="cb25-4"><a href="#cb25-4" tabindex="-1"></a><span class="co">#&gt;   &lt;int&gt; &lt;chr&gt; &lt;chr&gt;                       &lt;chr&gt; &lt;chr&gt;    &lt;chr&gt;     &lt;lis&gt; &lt;chr&gt;  </span></span>
-<span id="cb25-5"><a href="#cb25-5" tabindex="-1"></a><span class="co">#&gt; 1     1 ADAE  Adverse Events Analysis Da… OCCU… ADVERSE… One reco… &lt;chr&gt; &lt;NA&gt;   </span></span>
-<span id="cb25-6"><a href="#cb25-6" tabindex="-1"></a><span class="co">#&gt; 2     2 ADSL  Subject-Level Analysis Dat… SUBJ… &lt;NA&gt;     One reco… &lt;chr&gt; &lt;NA&gt;   </span></span>
-<span id="cb25-7"><a href="#cb25-7" tabindex="-1"></a><span class="co">#&gt; 3     3 ADVS  Vital Signs Analysis Datas… BASI… &lt;NA&gt;     One reco… &lt;chr&gt; &lt;NA&gt;</span></span></code></pre></div>
+<div class="sourceCode" id="cb45"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb45-1"><a href="#cb45-1" tabindex="-1"></a><span class="fu">create_md_table</span>(study)</span>
+<span id="cb45-2"><a href="#cb45-2" tabindex="-1"></a><span class="co">#&gt; # A tibble: 3 × 8</span></span>
+<span id="cb45-3"><a href="#cb45-3" tabindex="-1"></a><span class="co">#&gt;   order id    label                       class subclass structure keys  comment</span></span>
+<span id="cb45-4"><a href="#cb45-4" tabindex="-1"></a><span class="co">#&gt;   &lt;int&gt; &lt;chr&gt; &lt;chr&gt;                       &lt;chr&gt; &lt;chr&gt;    &lt;chr&gt;     &lt;lis&gt; &lt;chr&gt;  </span></span>
+<span id="cb45-5"><a href="#cb45-5" tabindex="-1"></a><span class="co">#&gt; 1     1 ADAE  Adverse Events Analysis Da… OCCU… ADVERSE… One reco… &lt;chr&gt; &lt;NA&gt;   </span></span>
+<span id="cb45-6"><a href="#cb45-6" tabindex="-1"></a><span class="co">#&gt; 2     2 ADSL  Subject-Level Analysis Dat… SUBJ… &lt;NA&gt;     One reco… &lt;chr&gt; &lt;NA&gt;   </span></span>
+<span id="cb45-7"><a href="#cb45-7" tabindex="-1"></a><span class="co">#&gt; 3     3 ADVS  Vital Signs Analysis Datas… BASI… &lt;NA&gt;     One reco… &lt;chr&gt; &lt;NA&gt;</span></span></code></pre></div>
 <p><code>create_md_col()</code> gives one row per column:</p>
-<div class="sourceCode" id="cb26"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb26-1"><a href="#cb26-1" tabindex="-1"></a><span class="fu">create_md_col</span>(study)</span>
-<span id="cb26-2"><a href="#cb26-2" tabindex="-1"></a><span class="co">#&gt; # A tibble: 32 × 15</span></span>
-<span id="cb26-3"><a href="#cb26-3" tabindex="-1"></a><span class="co">#&gt;    table_id table_label      order id    label origin key   is_core core  method</span></span>
-<span id="cb26-4"><a href="#cb26-4" tabindex="-1"></a><span class="co">#&gt;    &lt;chr&gt;    &lt;chr&gt;            &lt;int&gt; &lt;chr&gt; &lt;chr&gt; &lt;chr&gt;  &lt;lgl&gt; &lt;lgl&gt;   &lt;chr&gt; &lt;chr&gt; </span></span>
-<span id="cb26-5"><a href="#cb26-5" tabindex="-1"></a><span class="co">#&gt;  1 ADAE     Adverse Events …     1 STUD… Stud… &lt;NA&gt;   FALSE NA      Req   AE.ST…</span></span>
-<span id="cb26-6"><a href="#cb26-6" tabindex="-1"></a><span class="co">#&gt;  2 ADAE     Adverse Events …     2 USUB… Uniq… &lt;NA&gt;   TRUE  NA      Req   AE.US…</span></span>
-<span id="cb26-7"><a href="#cb26-7" tabindex="-1"></a><span class="co">#&gt;  3 ADAE     Adverse Events …     3 AESEQ Sequ… &lt;NA&gt;   TRUE  NA      Cond  AE.AE…</span></span>
-<span id="cb26-8"><a href="#cb26-8" tabindex="-1"></a><span class="co">#&gt;  4 ADAE     Adverse Events …     4 AETE… Repo… &lt;NA&gt;   FALSE NA      Req   AE.AE…</span></span>
-<span id="cb26-9"><a href="#cb26-9" tabindex="-1"></a><span class="co">#&gt;  5 ADAE     Adverse Events …     5 AEDE… Dict… &lt;NA&gt;   FALSE NA      Cond  AE.AE…</span></span>
-<span id="cb26-10"><a href="#cb26-10" tabindex="-1"></a><span class="co">#&gt;  6 ADAE     Adverse Events …     6 AEBO… Body… &lt;NA&gt;   FALSE NA      Cond  AE.AE…</span></span>
-<span id="cb26-11"><a href="#cb26-11" tabindex="-1"></a><span class="co">#&gt;  7 ADAE     Adverse Events …     7 ASTDT Anal… &lt;NA&gt;   FALSE NA      Cond  Deriv…</span></span>
-<span id="cb26-12"><a href="#cb26-12" tabindex="-1"></a><span class="co">#&gt;  8 ADAE     Adverse Events …     8 AENDT Anal… &lt;NA&gt;   FALSE NA      Cond  Deriv…</span></span>
-<span id="cb26-13"><a href="#cb26-13" tabindex="-1"></a><span class="co">#&gt;  9 ADAE     Adverse Events …     9 TRTE… Trea… &lt;NA&gt;   FALSE NA      Cond  Deriv…</span></span>
-<span id="cb26-14"><a href="#cb26-14" tabindex="-1"></a><span class="co">#&gt; 10 ADSL     Subject-Level A…     1 STUD… Stud… &lt;NA&gt;   FALSE NA      Req   DM.ST…</span></span>
-<span id="cb26-15"><a href="#cb26-15" tabindex="-1"></a><span class="co">#&gt; # ℹ 22 more rows</span></span>
-<span id="cb26-16"><a href="#cb26-16" tabindex="-1"></a><span class="co">#&gt; # ℹ 5 more variables: codelist &lt;chr&gt;, format_type &lt;chr&gt;, format_length &lt;int&gt;,</span></span>
-<span id="cb26-17"><a href="#cb26-17" tabindex="-1"></a><span class="co">#&gt; #   format_display &lt;chr&gt;, comment &lt;chr&gt;</span></span></code></pre></div>
+<div class="sourceCode" id="cb46"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb46-1"><a href="#cb46-1" tabindex="-1"></a><span class="fu">create_md_col</span>(study)</span>
+<span id="cb46-2"><a href="#cb46-2" tabindex="-1"></a><span class="co">#&gt; # A tibble: 33 × 15</span></span>
+<span id="cb46-3"><a href="#cb46-3" tabindex="-1"></a><span class="co">#&gt;    table_id table_label      order id    label origin key   is_core core  method</span></span>
+<span id="cb46-4"><a href="#cb46-4" tabindex="-1"></a><span class="co">#&gt;    &lt;chr&gt;    &lt;chr&gt;            &lt;int&gt; &lt;chr&gt; &lt;chr&gt; &lt;chr&gt;  &lt;lgl&gt; &lt;lgl&gt;   &lt;chr&gt; &lt;chr&gt; </span></span>
+<span id="cb46-5"><a href="#cb46-5" tabindex="-1"></a><span class="co">#&gt;  1 ADAE     Adverse Events …     1 STUD… Stud… &lt;NA&gt;   FALSE NA      Req   AE.ST…</span></span>
+<span id="cb46-6"><a href="#cb46-6" tabindex="-1"></a><span class="co">#&gt;  2 ADAE     Adverse Events …     2 USUB… Uniq… &lt;NA&gt;   TRUE  NA      Req   AE.US…</span></span>
+<span id="cb46-7"><a href="#cb46-7" tabindex="-1"></a><span class="co">#&gt;  3 ADAE     Adverse Events …     3 AESEQ Sequ… &lt;NA&gt;   TRUE  NA      Cond  AE.AE…</span></span>
+<span id="cb46-8"><a href="#cb46-8" tabindex="-1"></a><span class="co">#&gt;  4 ADAE     Adverse Events …     4 AETE… Repo… &lt;NA&gt;   FALSE NA      Req   AE.AE…</span></span>
+<span id="cb46-9"><a href="#cb46-9" tabindex="-1"></a><span class="co">#&gt;  5 ADAE     Adverse Events …     5 AEDE… Dict… &lt;NA&gt;   FALSE NA      Cond  AE.AE…</span></span>
+<span id="cb46-10"><a href="#cb46-10" tabindex="-1"></a><span class="co">#&gt;  6 ADAE     Adverse Events …     6 AEBO… Body… &lt;NA&gt;   FALSE NA      Cond  AE.AE…</span></span>
+<span id="cb46-11"><a href="#cb46-11" tabindex="-1"></a><span class="co">#&gt;  7 ADAE     Adverse Events …     7 ASTDT Anal… &lt;NA&gt;   FALSE NA      Cond  Deriv…</span></span>
+<span id="cb46-12"><a href="#cb46-12" tabindex="-1"></a><span class="co">#&gt;  8 ADAE     Adverse Events …     8 AENDT Anal… &lt;NA&gt;   FALSE NA      Cond  Deriv…</span></span>
+<span id="cb46-13"><a href="#cb46-13" tabindex="-1"></a><span class="co">#&gt;  9 ADAE     Adverse Events …     9 TRTE… Trea… &lt;NA&gt;   FALSE NA      Cond  Deriv…</span></span>
+<span id="cb46-14"><a href="#cb46-14" tabindex="-1"></a><span class="co">#&gt; 10 ADSL     Subject-Level A…     1 STUD… Stud… &lt;NA&gt;   FALSE NA      Req   DM.ST…</span></span>
+<span id="cb46-15"><a href="#cb46-15" tabindex="-1"></a><span class="co">#&gt; # ℹ 23 more rows</span></span>
+<span id="cb46-16"><a href="#cb46-16" tabindex="-1"></a><span class="co">#&gt; # ℹ 5 more variables: codelist &lt;chr&gt;, format_type &lt;chr&gt;, format_length &lt;int&gt;,</span></span>
+<span id="cb46-17"><a href="#cb46-17" tabindex="-1"></a><span class="co">#&gt; #   format_display &lt;chr&gt;, comment &lt;chr&gt;</span></span></code></pre></div>
 <p><code>create_md_param()</code> gives one row per BDS parameter:</p>
-<div class="sourceCode" id="cb27"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb27-1"><a href="#cb27-1" tabindex="-1"></a><span class="fu">create_md_param</span>(study)</span>
-<span id="cb27-2"><a href="#cb27-2" tabindex="-1"></a><span class="co">#&gt; # A tibble: 2 × 5</span></span>
-<span id="cb27-3"><a href="#cb27-3" tabindex="-1"></a><span class="co">#&gt;   table_id table_label                  order id     label                   </span></span>
-<span id="cb27-4"><a href="#cb27-4" tabindex="-1"></a><span class="co">#&gt;   &lt;chr&gt;    &lt;chr&gt;                        &lt;int&gt; &lt;chr&gt;  &lt;chr&gt;                   </span></span>
-<span id="cb27-5"><a href="#cb27-5" tabindex="-1"></a><span class="co">#&gt; 1 ADVS     Vital Signs Analysis Dataset     1 BMI    Body Mass Index (kg/m^2)</span></span>
-<span id="cb27-6"><a href="#cb27-6" tabindex="-1"></a><span class="co">#&gt; 2 ADVS     Vital Signs Analysis Dataset     2 BMIGRP Body Mass Index Group</span></span></code></pre></div>
+<div class="sourceCode" id="cb47"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb47-1"><a href="#cb47-1" tabindex="-1"></a><span class="fu">create_md_param</span>(study)</span>
+<span id="cb47-2"><a href="#cb47-2" tabindex="-1"></a><span class="co">#&gt; # A tibble: 2 × 5</span></span>
+<span id="cb47-3"><a href="#cb47-3" tabindex="-1"></a><span class="co">#&gt;   table_id table_label                  order id     label                   </span></span>
+<span id="cb47-4"><a href="#cb47-4" tabindex="-1"></a><span class="co">#&gt;   &lt;chr&gt;    &lt;chr&gt;                        &lt;int&gt; &lt;chr&gt;  &lt;chr&gt;                   </span></span>
+<span id="cb47-5"><a href="#cb47-5" tabindex="-1"></a><span class="co">#&gt; 1 ADVS     Vital Signs Analysis Dataset     1 BMI    Body Mass Index (kg/m^2)</span></span>
+<span id="cb47-6"><a href="#cb47-6" tabindex="-1"></a><span class="co">#&gt; 2 ADVS     Vital Signs Analysis Dataset     2 BMIGRP Body Mass Index Group</span></span></code></pre></div>
 <p><code>create_md_values()</code> gives one row per column defined
 inside a parameter, i.e. the value level metadata:</p>
-<div class="sourceCode" id="cb28"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb28-1"><a href="#cb28-1" tabindex="-1"></a><span class="fu">create_md_values</span>(study)</span>
-<span id="cb28-2"><a href="#cb28-2" tabindex="-1"></a><span class="co">#&gt; # A tibble: 3 × 15</span></span>
-<span id="cb28-3"><a href="#cb28-3" tabindex="-1"></a><span class="co">#&gt;   table_id table_label param_order param_id param_label order id    label origin</span></span>
-<span id="cb28-4"><a href="#cb28-4" tabindex="-1"></a><span class="co">#&gt;   &lt;chr&gt;    &lt;chr&gt;             &lt;int&gt; &lt;chr&gt;    &lt;chr&gt;       &lt;int&gt; &lt;chr&gt; &lt;chr&gt; &lt;chr&gt; </span></span>
-<span id="cb28-5"><a href="#cb28-5" tabindex="-1"></a><span class="co">#&gt; 1 ADVS     Vital Sign…           1 BMI      Body Mass …     1 AVAL  &lt;NA&gt;  &lt;NA&gt;  </span></span>
-<span id="cb28-6"><a href="#cb28-6" tabindex="-1"></a><span class="co">#&gt; 2 ADVS     Vital Sign…           2 BMIGRP   Body Mass …     1 AVALC &lt;NA&gt;  &lt;NA&gt;  </span></span>
-<span id="cb28-7"><a href="#cb28-7" tabindex="-1"></a><span class="co">#&gt; 3 ADVS     Vital Sign…           2 BMIGRP   Body Mass …     2 AVAL  &lt;NA&gt;  &lt;NA&gt;  </span></span>
-<span id="cb28-8"><a href="#cb28-8" tabindex="-1"></a><span class="co">#&gt; # ℹ 6 more variables: method &lt;chr&gt;, codelist &lt;chr&gt;, format_type &lt;chr&gt;,</span></span>
-<span id="cb28-9"><a href="#cb28-9" tabindex="-1"></a><span class="co">#&gt; #   format_length &lt;int&gt;, format_display &lt;chr&gt;, comment &lt;chr&gt;</span></span></code></pre></div>
+<div class="sourceCode" id="cb48"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb48-1"><a href="#cb48-1" tabindex="-1"></a><span class="fu">create_md_values</span>(study)</span>
+<span id="cb48-2"><a href="#cb48-2" tabindex="-1"></a><span class="co">#&gt; # A tibble: 3 × 15</span></span>
+<span id="cb48-3"><a href="#cb48-3" tabindex="-1"></a><span class="co">#&gt;   table_id table_label param_order param_id param_label order id    label origin</span></span>
+<span id="cb48-4"><a href="#cb48-4" tabindex="-1"></a><span class="co">#&gt;   &lt;chr&gt;    &lt;chr&gt;             &lt;int&gt; &lt;chr&gt;    &lt;chr&gt;       &lt;int&gt; &lt;chr&gt; &lt;chr&gt; &lt;chr&gt; </span></span>
+<span id="cb48-5"><a href="#cb48-5" tabindex="-1"></a><span class="co">#&gt; 1 ADVS     Vital Sign…           1 BMI      Body Mass …     1 AVAL  &lt;NA&gt;  &lt;NA&gt;  </span></span>
+<span id="cb48-6"><a href="#cb48-6" tabindex="-1"></a><span class="co">#&gt; 2 ADVS     Vital Sign…           2 BMIGRP   Body Mass …     1 AVALC &lt;NA&gt;  &lt;NA&gt;  </span></span>
+<span id="cb48-7"><a href="#cb48-7" tabindex="-1"></a><span class="co">#&gt; 3 ADVS     Vital Sign…           2 BMIGRP   Body Mass …     2 AVAL  &lt;NA&gt;  &lt;NA&gt;  </span></span>
+<span id="cb48-8"><a href="#cb48-8" tabindex="-1"></a><span class="co">#&gt; # ℹ 6 more variables: method &lt;chr&gt;, codelist &lt;chr&gt;, format_type &lt;chr&gt;,</span></span>
+<span id="cb48-9"><a href="#cb48-9" tabindex="-1"></a><span class="co">#&gt; #   format_length &lt;int&gt;, format_display &lt;chr&gt;, comment &lt;chr&gt;</span></span></code></pre></div>
+<p>The tables reflect the study as it is, so populate and resolve it
+first. A typical end-to-end workflow:</p>
+<div class="sourceCode" id="cb49"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb49-1"><a href="#cb49-1" tabindex="-1"></a>md_col <span class="ot">&lt;-</span> <span class="fu">mighty_study</span>(study_path, <span class="at">populate =</span> <span class="cn">TRUE</span>) <span class="sc">|&gt;</span></span>
+<span id="cb49-2"><a href="#cb49-2" tabindex="-1"></a>  <span class="fu">resolve_includes</span>() <span class="sc">|&gt;</span></span>
+<span id="cb49-3"><a href="#cb49-3" tabindex="-1"></a>  <span class="fu">resolve_subsets</span>() <span class="sc">|&gt;</span></span>
+<span id="cb49-4"><a href="#cb49-4" tabindex="-1"></a>  <span class="fu">create_md_col</span>()</span>
+<span id="cb49-5"><a href="#cb49-5" tabindex="-1"></a></span>
+<span id="cb49-6"><a href="#cb49-6" tabindex="-1"></a>md_col</span>
+<span id="cb49-7"><a href="#cb49-7" tabindex="-1"></a><span class="co">#&gt; # A tibble: 32 × 15</span></span>
+<span id="cb49-8"><a href="#cb49-8" tabindex="-1"></a><span class="co">#&gt;    table_id table_label      order id    label origin key   is_core core  method</span></span>
+<span id="cb49-9"><a href="#cb49-9" tabindex="-1"></a><span class="co">#&gt;    &lt;chr&gt;    &lt;chr&gt;            &lt;int&gt; &lt;chr&gt; &lt;chr&gt; &lt;chr&gt;  &lt;lgl&gt; &lt;lgl&gt;   &lt;chr&gt; &lt;chr&gt; </span></span>
+<span id="cb49-10"><a href="#cb49-10" tabindex="-1"></a><span class="co">#&gt;  1 ADAE     Adverse Events …     1 STUD… Stud… Prede… FALSE NA      Req   AE.ST…</span></span>
+<span id="cb49-11"><a href="#cb49-11" tabindex="-1"></a><span class="co">#&gt;  2 ADAE     Adverse Events …     2 USUB… Uniq… Prede… TRUE  NA      Req   AE.US…</span></span>
+<span id="cb49-12"><a href="#cb49-12" tabindex="-1"></a><span class="co">#&gt;  3 ADAE     Adverse Events …     3 AESEQ Sequ… Prede… TRUE  NA      Cond  AE.AE…</span></span>
+<span id="cb49-13"><a href="#cb49-13" tabindex="-1"></a><span class="co">#&gt;  4 ADAE     Adverse Events …     4 AETE… Repo… Prede… FALSE NA      Req   AE.AE…</span></span>
+<span id="cb49-14"><a href="#cb49-14" tabindex="-1"></a><span class="co">#&gt;  5 ADAE     Adverse Events …     5 AEDE… Dict… Prede… FALSE NA      Cond  AE.AE…</span></span>
+<span id="cb49-15"><a href="#cb49-15" tabindex="-1"></a><span class="co">#&gt;  6 ADAE     Adverse Events …     6 AEBO… Body… Prede… FALSE NA      Cond  AE.AE…</span></span>
+<span id="cb49-16"><a href="#cb49-16" tabindex="-1"></a><span class="co">#&gt;  7 ADAE     Adverse Events …     7 ASTDT Anal… &lt;NA&gt;   FALSE NA      Cond  Deriv…</span></span>
+<span id="cb49-17"><a href="#cb49-17" tabindex="-1"></a><span class="co">#&gt;  8 ADAE     Adverse Events …     8 AENDT Anal… &lt;NA&gt;   FALSE NA      Cond  Deriv…</span></span>
+<span id="cb49-18"><a href="#cb49-18" tabindex="-1"></a><span class="co">#&gt;  9 ADAE     Adverse Events …     9 TRTE… Trea… &lt;NA&gt;   FALSE NA      Cond  Deriv…</span></span>
+<span id="cb49-19"><a href="#cb49-19" tabindex="-1"></a><span class="co">#&gt; 10 ADSL     Subject-Level A…     1 STUD… Stud… Prede… FALSE NA      Req   DM.ST…</span></span>
+<span id="cb49-20"><a href="#cb49-20" tabindex="-1"></a><span class="co">#&gt; # ℹ 22 more rows</span></span>
+<span id="cb49-21"><a href="#cb49-21" tabindex="-1"></a><span class="co">#&gt; # ℹ 5 more variables: codelist &lt;chr&gt;, format_type &lt;chr&gt;, format_length &lt;int&gt;,</span></span>
+<span id="cb49-22"><a href="#cb49-22" tabindex="-1"></a><span class="co">#&gt; #   format_display &lt;chr&gt;, comment &lt;chr&gt;</span></span></code></pre></div>
 </div>
 <div id="next-steps" class="section level2">
 <h2>Next Steps</h2>
@@ -858,7 +1117,8 @@ inside a parameter, i.e. the value level metadata:</p>
 <code>mighty_study()</code> for collections,
 <code>populate_core()</code> and <code>populate_sparse()</code> for
 metadata propagation, <code>write_config()</code> for saving changes,
-<code>resolve_includes()</code> for conditional specifications, and the
+<code>resolve_includes()</code> and <code>resolve_subsets()</code> for
+conditional specifications, documents and codelists, and the
 <code>create_md_*()</code> functions for flat output.</p>
 <p>To learn more:</p>
 <ul>
@@ -868,6 +1128,8 @@ schema reference</li>
 schema reference</li>
 <li><code>vignette(&quot;mighty-schema&quot;)</code> documents the mighty YAML
 schema reference</li>
+<li><code>vignette(&quot;codelists-schema&quot;)</code> documents the codelists
+YAML schema reference</li>
 <li>The <a href="https://novonordisk-opensource.github.io/mighty.metadata/reference/index.html">package
 reference</a> lists all available functions</li>
 </ul>
